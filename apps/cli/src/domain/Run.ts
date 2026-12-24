@@ -12,7 +12,7 @@ export const Id = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(Schema
 
 export type Id = typeof Id.Type
 
-const digits = /^[0-9]+$/
+const allDigits = /^[0-9]+$/
 
 /**
  * No run has this id. It is the id as it was typed, which need not be a number and may be the text of a message that was
@@ -22,7 +22,7 @@ export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: uni
   id: Schema.String
 }) {
   override get message(): Sentence.Sentence {
-    return digits.test(this.id)
+    return allDigits.test(this.id)
       ? `There is no run ${this.id}.`
       : `That is not the id of a run, so look for it with "nightshift run list".`
   }
