@@ -24,6 +24,8 @@ const inputUnreadable = "Standard input cannot be read, so pipe the text into it
 const replacedBytes =
   "The argument holds U+FFFD, which takes the place of bytes that are not UTF-8, so send the text with --file."
 
+const notAnId = `That is not the id of a run, so look for it with "nightshift run list".`
+
 const oneOfTwo = "Give the message either as a text or with --file, one of the two."
 
 /** Answers a request as another program would. */
@@ -157,9 +159,13 @@ layer(BunServices.layer)("nightshift run", (it) => {
         const spaces = yield* write("spaces.txt", " \n")
         const missing = `${folder}/missing.md`
 
-        for (const id of ["7", "abc", "01"]) {
-          yield* fails(["run", "show", id], `There is no run ${id}.`)
-          yield* fails(["run", "message", id, "text"], `There is no run ${id}.`)
+        for (const [typed, sentence] of [
+          ["7", "There is no run 7."],
+          ["01", "There is no run 01."],
+          ["abc", notAnId]
+        ] as const) {
+          yield* fails(["run", "show", typed], sentence)
+          yield* fails(["run", "message", typed, "text"], sentence)
         }
         for (const file of [missing, folder]) {
           yield* fails(["run", "create", file], unreadable)

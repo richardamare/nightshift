@@ -118,10 +118,16 @@ describe("a run id", () => {
     assert.deepStrictEqual(Run.parseId(typed), Result.fail(new Run.NotFound({ id: typed })))
   })
 
-  it("says which id has no run", () => {
-    const refused = new Run.NotFound({ id: "abc" })
+  it.each(["7", "01", "0", "9007199254740992"])("says which number has no run: %s", (id) => {
+    assert.strictEqual(new Run.NotFound({ id }).message, `There is no run ${id}.`)
+  })
 
-    assert.strictEqual(refused.message, "There is no run abc.")
+  // What was typed for an id may be the text of a message that was given without one.
+  it.each(["", "abc", "1e0", "-1", " 1", "1\n", "Add 2 columns"])("does not repeat %j, which is no number", (id) => {
+    assert.strictEqual(
+      new Run.NotFound({ id }).message,
+      `That is not the id of a run, so look for it with "nightshift run list".`
+    )
   })
 
   it.each([0, -1, 1.5, Number.NaN])("is never %d", (value) => {

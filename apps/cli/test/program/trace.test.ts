@@ -72,12 +72,14 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
         yield* nightshift(port, ["run", "show", "1"])
         yield* nightshift(port, ["run", "list"])
 
-        // Every way of failing: a refused brief, a file that cannot be read, a text that cannot be kept, a defect of a
-        // command while it reads and while it writes, a defect inside each request of the client and, on a server of
-        // its own, a defect of each handler.
+        // Every way of failing: a refused brief, a file that cannot be read, a text that cannot be kept, a text that
+        // lacks its id, a defect of a command while it reads and while it writes, a defect inside each request of the
+        // client and, on a server of its own, a defect of each handler.
         yield* nightshift(port, ["run", "create", lacking])
         yield* nightshift(port, ["run", "create", path.join(folder, "missing.md")])
         yield* nightshift(port, ["run", "message", "1", `${marker}\uD800`])
+        // A text without its id stands where the id belongs.
+        yield* nightshift(port, ["run", "message", marker])
         yield* nightshift(port, ["run", "message", "1", "--file", "-"], { stdin: Stream.die(new Error(marker)) })
         yield* nightshift(port, ["run", "show", "1"], { stdout: () => Sink.die(new Error(marker)) })
         // The client names the span of a request with this function, inside the request.
@@ -142,6 +144,7 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
         `The brief has no "Done when" section. Put "# Done when" alone on its own line, with the text under it.`,
         new Input.Unreadable().message,
         new Input.NotUtf8().message,
+        `That is not the id of a run, so look for it with "nightshift run list".`,
         // The two defects of a command, then the four of the client.
         ...Array.makeBy(6, () => new Unforeseen.Unforeseen().message),
         foreign,

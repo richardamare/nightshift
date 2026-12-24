@@ -12,12 +12,19 @@ export const Id = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(Schema
 
 export type Id = typeof Id.Type
 
-/** No run has this id. It is the id as it was typed, which need not be a number. */
+const digits = /^[0-9]+$/
+
+/**
+ * No run has this id. It is the id as it was typed, which need not be a number and may be the text of a message that was
+ * given without one. So the sentence repeats it only when it is all digits.
+ */
 export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()("RunNotFound", {
   id: Schema.String
 }) {
   override get message(): Sentence.Sentence {
-    return `There is no run ${this.id}.`
+    return digits.test(this.id)
+      ? `There is no run ${this.id}.`
+      : `That is not the id of a run, so look for it with "nightshift run list".`
   }
 }
 
