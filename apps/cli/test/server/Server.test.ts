@@ -8,6 +8,25 @@ import * as Logger from "effect/Logger"
 import * as Server from "../../src/server/Server.ts"
 import * as Store from "../../src/store/Store.ts"
 import * as Nightshift from "../program/nightshift.ts"
+import * as Recording from "../recording.ts"
+import * as Database from "../store/database.ts"
+
+/** Serves the routes over this store until the scope closes, and gives the port. */
+const serving = <E, R>(store: Layer.Layer<Store.Store, E, R>) =>
+  Effect.gen(function* () {
+    const port = yield* Nightshift.freePort
+    yield* Layer.build(
+      HttpRouter.serve(Server.routes(port), { disableLogger: true, disableListenLog: true }).pipe(
+        Layer.provide(store),
+        Layer.provide(BunHttpServer.layer({ hostname: "127.0.0.1", port }))
+      )
+    )
+    return port
+  })
+
+const post = (path: string, body: unknown) => ({ method: "POST", path, body: JSON.stringify(body) })
+
+const brief = "# Goal\nx\n# Done when\ny"
 
 /** A word that only the defect holds. */
 const marker = "zanzibar"
@@ -29,23 +48,10 @@ layer(BunServices.layer)("a handler with a defect", (it) => {
       const logger = Logger.make((entry) => {
         logged.push([entry.message, entry.cause.reasons])
       })
-      const port = yield* Nightshift.freePort
-
       const statuses = yield* Effect.gen(function* () {
-        yield* Layer.build(
-          HttpRouter.serve(Server.routes(port), { disableLogger: true, disableListenLog: true }).pipe(
-            Layer.provide(broken),
-            Layer.provide(BunHttpServer.layer({ hostname: "127.0.0.1", port }))
-          )
-        )
-        const brief = JSON.stringify({ brief: "# Goal\nx\n# Done when\ny" })
+        const port = yield* serving(broken)
         return yield* Effect.forEach(
-          [
-            { path: "/runs" },
-            { path: "/runs", method: "POST", body: brief },
-            { path: "/runs/1" },
-            { path: "/runs/1/messages", method: "POST", body: JSON.stringify({ text: "x" }) }
-          ],
+          [{ path: "/runs" }, post("/runs", { brief }), { path: "/runs/1" }, post("/runs/1/messages", { text: "x" })],
           (request) => Nightshift.send(port, request)
         )
       }).pipe(Effect.scoped, Effect.provide(Logger.layer([logger])))
@@ -61,6 +67,39 @@ layer(BunServices.layer)("a handler with a defect", (it) => {
       )
       const line = [["A request failed for a reason nobody foresaw."], []]
       assert.deepStrictEqual(logged, [line, line, line, line])
+    })
+  )
+})
+
+layer(BunServices.layer)("the traces of the server", (it) => {
+  it.effect("name each handler and the check of a brief, with what they worked on", () =>
+    Effect.gen(function* () {
+      const { tracer, attributesOf } = Recording.recording()
+      const file = yield* Database.newFile
+      const text = "účty"
+      const refused = "# Goal\n"
+
+      yield* Effect.gen(function* () {
+        const port = yield* serving(Store.layer(file))
+        for (const request of [
+          post("/runs", { brief }),
+          post("/runs", { brief: refused }),
+          post("/runs/1/messages", { text }),
+          { path: "/runs/1" },
+          { path: "/runs" }
+        ]) {
+          yield* Nightshift.send(port, request)
+        }
+      }).pipe(Effect.scoped, Effect.withTracer(tracer))
+
+      assert.deepStrictEqual(attributesOf("Server.create"), [
+        { byteSize: brief.length, runId: 1 },
+        { byteSize: refused.length, sections: ["Goal", "Done when"] }
+      ])
+      assert.strictEqual(attributesOf("Brief.accept").length, 2)
+      assert.deepStrictEqual(attributesOf("Server.addMessage"), [{ byteSize: 6, runId: 1 }])
+      assert.deepStrictEqual(attributesOf("Server.show"), [{ runId: 1, messageCount: 1 }])
+      assert.strictEqual(attributesOf("Server.list").length, 1)
     })
   )
 })

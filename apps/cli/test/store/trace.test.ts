@@ -4,11 +4,12 @@ import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import * as Logger from "effect/Logger"
-import * as Tracer from "effect/Tracer"
+import type * as Tracer from "effect/Tracer"
 import * as Brief from "../../src/domain/Brief.ts"
 import * as Message from "../../src/domain/Message.ts"
 import * as RunId from "../../src/domain/RunId.ts"
 import * as Store from "../../src/store/Store.ts"
+import * as Recording from "../recording.ts"
 import * as Database from "./database.ts"
 
 /** A word that is in every text the store is given here. */
@@ -44,15 +45,8 @@ const bytes = (value: string) => new TextEncoder().encode(value).length
 layer(BunServices.layer)("the traces of the store", (it) => {
   it.effect("name each operation and hold no word of a text", () =>
     Effect.gen(function* () {
-      const spans: Array<Tracer.NativeSpan> = []
+      const { spans, tracer, attributesOf } = Recording.recording()
       const logs: Array<unknown> = []
-      const tracer = Tracer.make({
-        span: (options) => {
-          const span = new Tracer.NativeSpan(options)
-          spans.push(span)
-          return span
-        }
-      })
       const logger = Logger.make((entry) => {
         logs.push([entry.message, entry.cause])
       })
@@ -85,9 +79,6 @@ layer(BunServices.layer)("the traces of the store", (it) => {
         )
         yield* Effect.flip(traced(store.show(run)))
       }).pipe(Effect.provide(Store.layer(file)))
-
-      const attributesOf = (name: string) =>
-        spans.filter((span) => span.name === name).map((span) => Object.fromEntries(span.attributes))
 
       assert.deepStrictEqual(attributesOf("Store.create")[0], { byteSize: bytes(brief), runId: 1 })
       assert.deepStrictEqual(attributesOf("Store.addMessage")[0], { runId: 1, byteSize: bytes(text) })
