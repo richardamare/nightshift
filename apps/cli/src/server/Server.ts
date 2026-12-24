@@ -4,51 +4,26 @@
  */
 import * as BunHttpServer from "@effect/platform-bun/BunHttpServer"
 import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
 import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as Layer from "effect/Layer"
-import * as Path from "effect/Path"
 import * as Predicate from "effect/Predicate"
 import * as Schema from "@/lib/Schema.ts"
 import * as Api from "@/api/Api.ts"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
+import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
 import * as LocalOnly from "@/server/LocalOnly.ts"
 import * as Utf8 from "@/lib/Utf8.ts"
-
-export class DataFolderNotMade extends Schema.TaggedError<DataFolderNotMade, { readonly brand: unique symbol }>()(
-  "DataFolderNotMade",
-  { folder: Schema.String }
-) {}
-
-export class DatabaseNotOpened extends Schema.TaggedError<DatabaseNotOpened, { readonly brand: unique symbol }>()(
-  "DatabaseNotOpened",
-  { file: Schema.String, reason: Schema.String }
-) {}
 
 export class PortInUse extends Schema.TaggedError<PortInUse, { readonly brand: unique symbol }>()("PortInUse", {
   port: Schema.Int
 }) {}
 
-/**
- * Makes the data folder when it is missing, readable by its owner only, and gives the path of the database file in it.
- * A folder that is there already keeps its permissions.
- */
-export const databaseIn = Effect.fn("Server.databaseIn")(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-  // The platform's error names the folder in its message, so it must not be the error that ends the span.
-  yield* fileSystem
-    .makeDirectory(folder, { recursive: true, mode: 0o700 })
-    .pipe(Effect.mapError(() => new DataFolderNotMade({ folder })))
-  return path.join(folder, "nightshift.db")
-})
-
 /** A failure of the store is logged with its reason and answered without it. */
-const storeFailed = ({ reason }: Store.StoreFailed) =>
+const storeFailed = ({ reason }: Database.Failed) =>
   Effect.logError("The store failed.").pipe(
     Effect.annotateLogs({ reason }),
     Effect.andThen(Effect.fail(new Api.StoreFailed()))
@@ -69,17 +44,17 @@ const handlers = HttpApiBuilder.group(Api.Api, "runs", (runs) =>
             Effect.annotateCurrentSpan({ sections: problems.map(({ section }) => section) })
           )
         )
-        const id = yield* store.create(brief).pipe(Effect.catchTag("StoreFailed", storeFailed))
+        const id = yield* store.create(brief).pipe(Effect.catchTag("DatabaseFailed", storeFailed))
         yield* Effect.annotateCurrentSpan({ runId: id })
         return { id }
       }, unforeseen),
       list: Effect.fn("Server.list")(function* () {
-        return yield* store.list.pipe(Effect.catchTag("StoreFailed", storeFailed))
+        return yield* store.list.pipe(Effect.catchTag("DatabaseFailed", storeFailed))
       }, unforeseen),
       show: Effect.fn("Server.show")(function* ({ params }) {
         const id = yield* Effect.fromResult(Run.parseId(params.id))
         yield* Effect.annotateCurrentSpan({ runId: id })
-        const run = yield* store.show(id).pipe(Effect.catchTag("StoreFailed", storeFailed))
+        const run = yield* store.show(id).pipe(Effect.catchTag("DatabaseFailed", storeFailed))
         yield* Effect.annotateCurrentSpan({ messageCount: run.messages.length })
         return run
       }, unforeseen),
@@ -88,7 +63,7 @@ const handlers = HttpApiBuilder.group(Api.Api, "runs", (runs) =>
         const id = yield* Effect.fromResult(Run.parseId(params.id))
         yield* Effect.annotateCurrentSpan({ runId: id })
         const text = yield* Effect.fromResult(Message.accept(payload.text))
-        yield* store.addMessage(id, text).pipe(Effect.catchTag("StoreFailed", storeFailed))
+        yield* store.addMessage(id, text).pipe(Effect.catchTag("DatabaseFailed", storeFailed))
       }, unforeseen)
     })
   )
@@ -114,14 +89,10 @@ const listener = (port: number) =>
     )
   )
 
-const database = (file: string) =>
-  Layer.effectContext(
-    Layer.build(Store.layer(file)).pipe(Effect.mapError(({ reason }) => new DatabaseNotOpened({ file, reason })))
-  )
-
 /** The server on this port, keeping everything in this database file. The file is opened before the port is. */
 export const layer = (port: number, file: string) =>
   HttpRouter.serve(routes(port), { disableLogger: true, disableListenLog: true }).pipe(
     Layer.provide(listener(port)),
-    Layer.provide(database(file))
+    Layer.provide(Store.layer),
+    Layer.provide(Database.layer(file))
   )

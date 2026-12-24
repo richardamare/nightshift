@@ -10,7 +10,7 @@ import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
 import * as Store from "@/store/Store.ts"
 import * as Recording from "../recording.ts"
-import * as Database from "./database.ts"
+import * as DatabaseFile from "./databaseFile.ts"
 
 /** A word that is in every text the store is given here. */
 const marker = "zanzibar"
@@ -53,7 +53,7 @@ layer(BunServices.layer)("the traces of the store", (it) => {
       const traced = <A, E, R>(work: Effect.Effect<A, E, R>) =>
         work.pipe(Effect.withTracer(tracer), Effect.provide(Logger.layer([logger, Logger.tracerLogger])))
 
-      const file = yield* Database.newFile
+      const file = yield* DatabaseFile.newFile
       const brief = Brief.Brief.make(`# Goal\n${marker}\n# Done when\n${marker}`)
       const text = Message.Text.make(marker)
       const run = Run.Id.make(1)
@@ -66,19 +66,19 @@ layer(BunServices.layer)("the traces of the store", (it) => {
         yield* traced(store.list)
 
         // Both saves fail at their insert, and then a row that holds the word cannot be read.
-        yield* Database.query(
+        yield* DatabaseFile.query(
           file,
           "CREATE TRIGGER stop AFTER INSERT ON events BEGIN SELECT RAISE(FAIL, 'stopped by the test'); END"
         )
         yield* Effect.flip(traced(store.create(brief)))
         yield* Effect.flip(traced(store.addMessage(run, text)))
-        yield* Database.query(file, "DROP TRIGGER stop")
-        yield* Database.query(
+        yield* DatabaseFile.query(file, "DROP TRIGGER stop")
+        yield* DatabaseFile.query(
           file,
           `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'MessageAdded', '${marker}', '${marker}')`
         )
         yield* Effect.flip(traced(store.show(run)))
-      }).pipe(Effect.provide(Store.layer(file)))
+      }).pipe(Effect.provide(DatabaseFile.store(file)))
 
       assert.deepStrictEqual(attributesOf("Store.create")[0], { byteSize: bytes(brief), runId: 1 })
       assert.deepStrictEqual(attributesOf("Store.addMessage")[0], { runId: 1, byteSize: bytes(text) })

@@ -6,11 +6,11 @@ import * as Path from "effect/Path"
 import * as Repository from "../../../../lint/repository.ts"
 
 /** What `migrations:new` reads and writes. */
-const parts = ["package.json", "drizzle.config.ts", "src/store/schema.ts", "migrations"]
+const parts = ["package.json", "drizzle.config.ts", "src/store/EventsTable.ts", "migrations"]
 
 layer(BunServices.layer)("the migrations", (it) => {
   it.effect(
-    "lack nothing the schema has",
+    "lack nothing the table has",
     () =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem

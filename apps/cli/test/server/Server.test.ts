@@ -9,7 +9,7 @@ import * as Server from "@/server/Server.ts"
 import * as Store from "@/store/Store.ts"
 import * as Nightshift from "../program/nightshift.ts"
 import * as Recording from "../recording.ts"
-import * as Database from "../store/database.ts"
+import * as DatabaseFile from "../store/databaseFile.ts"
 
 /** Serves the routes over this store until the scope closes, and gives the port. */
 const serving = <E, R>(store: Layer.Layer<Store.Store, E, R>) =>
@@ -78,12 +78,12 @@ layer(BunServices.layer)("the traces of the server", (it) => {
   it.effect("name each handler and the check of a brief, with what they worked on", () =>
     Effect.gen(function* () {
       const { tracer, attributesOf } = Recording.recording()
-      const file = yield* Database.newFile
+      const file = yield* DatabaseFile.newFile
       const text = "účty"
       const refused = "# Goal\n"
 
       yield* Effect.gen(function* () {
-        const port = yield* serving(Store.layer(file))
+        const port = yield* serving(DatabaseFile.store(file))
         for (const request of [
           Nightshift.posting("/runs", { brief }),
           Nightshift.posting("/runs", { brief: refused }),

@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Path from "effect/Path"
 import * as Schema from "effect/Schema"
-import * as Database from "../store/database.ts"
+import * as DatabaseFile from "../store/databaseFile.ts"
 import * as Nightshift from "./nightshift.ts"
 
 /** A word that stands in texts to show whether an answer or the log repeats them. */
@@ -141,7 +141,7 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
     Effect.gen(function* () {
       const { post, get, stop, database } = yield* serving
       yield* post("/runs", { brief })
-      yield* Database.query(
+      yield* DatabaseFile.query(
         database,
         "CREATE TRIGGER stop AFTER INSERT ON events BEGIN SELECT RAISE(FAIL, 'stopped by the test'); END"
       )
@@ -149,8 +149,8 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
 
       assert.deepStrictEqual(yield* post("/runs", { brief: `${brief}\n${marker}` }), failed)
       assert.deepStrictEqual(yield* post("/runs/1/messages", { text: marker }), failed)
-      yield* Database.query(database, "DROP TRIGGER stop")
-      yield* Database.query(
+      yield* DatabaseFile.query(database, "DROP TRIGGER stop")
+      yield* DatabaseFile.query(
         database,
         `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'MessageAdded', '${marker}', '${marker}')`
       )

@@ -8,6 +8,7 @@ import * as Logger from "effect/Logger"
 import * as Runtime from "effect/Runtime"
 import * as Server from "@/server/Server.ts"
 import * as Settings from "@/settings/Settings.ts"
+import * as Database from "@/store/Database.ts"
 import * as Sentence from "@/commands/Sentence.ts"
 
 /** Ends the program with exit code 1 after the sentence is printed, without a report of the error itself. */
@@ -24,7 +25,7 @@ const logger = Logger.layer([Logger.withConsoleError(Logger.formatLogFmt), Logge
  */
 const prepare = Effect.gen(function* () {
   const port = yield* Settings.port
-  const file = yield* Server.databaseIn(yield* Settings.home)
+  const file = yield* Database.fileIn(yield* Settings.home)
   return { port, file }
 }).pipe(Effect.withSpan("Cli.serve"))
 

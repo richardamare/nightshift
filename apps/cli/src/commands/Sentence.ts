@@ -2,8 +2,9 @@
 import * as Match from "effect/Match"
 import type * as Server from "@/server/Server.ts"
 import * as Settings from "@/settings/Settings.ts"
+import type * as Database from "@/store/Database.ts"
 
-export type Failure = Settings.SettingWrong | Server.DataFolderNotMade | Server.DatabaseNotOpened | Server.PortInUse
+export type Failure = Settings.SettingWrong | Database.FolderNotMade | Database.NotOpened | Server.PortInUse
 
 export const of = (failure: Failure): string =>
   Match.valueTags(failure, {
