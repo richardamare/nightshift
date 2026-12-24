@@ -1,6 +1,6 @@
 # Nightshift
 
-Nightshift is a server that runs long AI coding work. The repository holds only the design so far. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
+Nightshift is a server that runs long AI coding work. The repository holds the design, the checks and the `nightshift` program in `apps/cli`, a server that keeps briefs and messages with the commands that use it. The rest of the design is not built. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
 
 ## Changing code
 
@@ -15,9 +15,38 @@ When a requirement changes, **rewrite** every unit the change touches (the funct
 
 Write TypeScript the Effect way, with Effect's own modules wherever one fits: `Schema` for every type that crosses a boundary, `Data` and `Schema.TaggedError` for values and typed errors, `Option` and `Array` in place of `null`, `undefined` and hand-rolled loops, `Context.Service` and `Layer` for dependencies, `Config` for settings, `effect/cli` for commands, and `@effect/vitest` for tests.
 
-Import every module as a namespace, `import * as Option from "effect/Option"` and `import * as Writes from "./Writes.ts"`, so each use names where it comes from. The one exception is `@effect/vitest`, whose `describe`, `it`, `assert` and `layer` are imported by name.
+In `apps/cli`:
 
-Bun runs everything: `bun install`, `bun run <script>`, `bun run <tool>` and `bun test`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
+- Only `main.ts` stands directly in `src`. Each folder has one job:
+
+  | Folder     | Holds                                                            |
+  | ---------- | ---------------------------------------------------------------- |
+  | `lib`      | helpers that know no Nightshift                                  |
+  | `domain`   | the brief, the message, the run and its events, with their rules |
+  | `store`    | the database file, its table, and what saves and reads runs      |
+  | `api`      | the endpoints and their statuses, shared by server and client    |
+  | `server`   | the HTTP server, its guard and a function for each endpoint      |
+  | `client`   | the typed client, and what can go wrong on the way to the server |
+  | `commands` | `serve` and `run`, and reading what a command is given           |
+  | `settings` | the port and the data folder                                     |
+  | `failure`  | the failure that nobody foresaw                                  |
+
+- A change of `src/store/EventsTable.ts` gets its migration from `bun run migrations:new` in `apps/cli`. A merged migration is never edited.
+- A name does not repeat its module, and the type a file is about has the file's name: `Run.Run`, `Run.Id`, not `Run.RunId`.
+- A structure of the domain is a `Schema.TaggedStruct`, made with its `.make`: `Run.Created.make({ runId, at, brief, goal })`.
+- An error that a person can meet says its sentence in its class, as `override get message(): Sentence.Sentence`, and only an error with such a message is printed: `Run.NotFound` says `There is no run 7.` An exporter of traces sends the message, so it holds no path and no text of a brief or message.
+
+Bun runs everything: `bun install`, `bun run <script>` and `bun run <tool>`. Tests run with `bun run test`, which is Vitest on Bun; `bun test` cannot load `@effect/vitest`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
+
+## Checks
+
+`bun run check` runs the format check, the lint, the unused code check, the type check and the tests, as CI does. What code may not do is a rule of that check: `.oxlintrc.json` lists the rules and what each folder may import, `lint/` holds our own rules and the check of disable comments, and `lint/fixtures` has refused and accepted examples. A disable comment names its rule and gives a reason:
+
+```ts
+// oxlint-disable-next-line <rule> -- <reason>
+```
+
+`@ts-nocheck` and `@effect-diagnostics` comments are refused.
 
 ## Language
 

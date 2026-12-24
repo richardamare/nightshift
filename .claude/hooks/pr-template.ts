@@ -2,11 +2,16 @@
  * A guidance comment left in a PR body becomes part of the squash commit message, so the stored body is checked after
  * each write.
  */
-import { $ } from "bun"
+import * as BunShell from "bun"
+import * as Schema from "effect/Schema"
 
-type HookInput = { readonly tool_input?: { readonly command?: string }; readonly tool_response?: unknown }
+/** The parts of Claude Code's hook input that this hook reads. */
+const HookInput = Schema.Struct({
+  tool_input: Schema.optionalKey(Schema.Struct({ command: Schema.optionalKey(Schema.String) })),
+  tool_response: Schema.optionalKey(Schema.Unknown)
+})
 
-const input: HookInput = await Bun.stdin.json()
+const input = Schema.decodeUnknownSync(HookInput)(await Bun.stdin.json())
 const template = Bun.file(`${process.env["CLAUDE_PROJECT_DIR"]}/.github/PULL_REQUEST_TEMPLATE.md`)
 
 const before = (text: string) => ({
@@ -22,7 +27,7 @@ const after = async (text: string) => {
     ?.at(-1)
   if (url === undefined) return undefined
 
-  const body = (await $`gh pr view ${url} --json body --jq .body`.text()).replaceAll("\r", "")
+  const body = (await BunShell.$`gh pr view ${url} --json body --jq .body`.text()).replaceAll("\r", "")
   const lines = new Set(body.split("\n"))
   const problems = text
     .split("\n")

@@ -3,5 +3,6 @@
   "semi": false,
   "printWidth": 120,
   "trailingComma": "none",
-  "ignorePatterns": ["bun.lock"]
+  // drizzle-kit writes the migrations in its own format.
+  "ignorePatterns": ["bun.lock", "lint/fixtures", "apps/cli/migrations"]
 }

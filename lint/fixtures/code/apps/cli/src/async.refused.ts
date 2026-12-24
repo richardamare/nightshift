@@ -1,0 +1,6 @@
+export async function declared() {} // expect: oxc(no-async-await)
+export const arrow = async () => 1 // expect: oxc(no-async-await)
+export const method = { async run() {} } // expect: oxc(no-async-await)
+export async function* generator() {} // expect: oxc(no-async-await)
+export const waiting = async (value: PromiseLike<number>) => // expect: oxc(no-async-await)
+  await value // expect: nightshift(effect-only)

@@ -1,0 +1,8 @@
+{
+  "name": "@nightshift/refused-dependency",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "effect": "4.2.2"
+  }
+}

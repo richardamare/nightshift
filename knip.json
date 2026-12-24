@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "ignore": ["lint/fixtures/**"],
+  "workspaces": {
+    ".": {
+      "entry": [".claude/hooks/*.ts", "scripts/*.ts"],
+      "ignoreDependencies": ["@effect/language-service", "@nightshift/cli"]
+    }
+  }
+}

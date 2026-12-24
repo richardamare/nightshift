@@ -1,0 +1,70 @@
+import * as BunServices from "@effect/platform-bun/BunServices"
+import { assert, layer } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as Logger from "effect/Logger"
+import * as Message from "@/domain/Message.ts"
+import * as Run from "@/domain/Run.ts"
+import * as Store from "@/store/Store.ts"
+import * as Recording from "../recording.ts"
+import * as DatabaseFile from "./databaseFile.ts"
+
+/** A word that is in every text the store is given here. */
+const marker = "zanzibar"
+
+const bytes = (value: string) => new TextEncoder().encode(value).length
+
+layer(BunServices.layer)("the traces of the store", (it) => {
+  it.effect("name each operation and hold no word of a text", () =>
+    Effect.gen(function* () {
+      const { spans, tracer, attributesOf } = Recording.recording()
+      const logs: Array<unknown> = []
+      const logger = Logger.make((entry) => {
+        logs.push([entry.message, entry.cause])
+      })
+      const traced = <A, E, R>(work: Effect.Effect<A, E, R>) =>
+        work.pipe(Effect.withTracer(tracer), Effect.provide(Logger.layer([logger, Logger.tracerLogger])))
+
+      const file = yield* DatabaseFile.newFile
+      const accepted = DatabaseFile.accepted(`# Goal\n${marker}\n# Done when\n${marker}`)
+      const text = Message.Text.make(marker)
+      const run = Run.Id.make(1)
+
+      yield* Effect.gen(function* () {
+        const store = yield* Store.Store
+        yield* traced(store.create(accepted))
+        yield* traced(store.addMessage(run, text))
+        yield* traced(store.show(run))
+        yield* traced(store.list)
+
+        // Both saves fail at their insert, and then a row that holds the word cannot be read.
+        yield* DatabaseFile.query(
+          file,
+          "CREATE TRIGGER stop AFTER INSERT ON events BEGIN SELECT RAISE(FAIL, 'stopped by the test'); END"
+        )
+        yield* Effect.flip(traced(store.create(accepted)))
+        yield* Effect.flip(traced(store.addMessage(run, text)))
+        yield* DatabaseFile.query(file, "DROP TRIGGER stop")
+        yield* DatabaseFile.query(
+          file,
+          `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'MessageAdded', '${marker}', '${marker}')`
+        )
+        yield* Effect.flip(traced(store.show(run)))
+      }).pipe(Effect.provide(DatabaseFile.store(file)))
+
+      assert.deepStrictEqual(attributesOf("Store.create")[0], { byteSize: bytes(accepted.brief), runId: 1 })
+      assert.deepStrictEqual(attributesOf("Store.addMessage")[0], { runId: 1, byteSize: bytes(text) })
+      assert.deepStrictEqual(attributesOf("Store.show")[0], { runId: 1, messageCount: 1 })
+      assert.strictEqual(attributesOf("Store.list").length, 1)
+
+      const strings = Recording.stringsIn(spans.map(Recording.whole))
+      // The statements and what SQLite said are there, so the search reaches into the failures.
+      assert.isTrue(strings.some((found) => found.includes('insert into "events"')))
+      assert.isTrue(strings.some((found) => found.includes("stopped by the test")))
+      assert.deepStrictEqual(
+        strings.filter((found) => found.includes(marker)),
+        []
+      )
+      assert.deepStrictEqual(logs, [])
+    })
+  )
+})

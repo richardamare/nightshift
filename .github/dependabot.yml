@@ -12,8 +12,27 @@ updates:
       include: scope
     labels: [dependencies]
     groups:
+      # Effect and its packages are pinned to one version, so their updates share a pull request.
+      effect:
+        patterns: ["effect", "@effect/platform-bun", "@effect/sql-sqlite-bun", "@effect/vitest"]
+      # drizzle-kit writes the migrations that drizzle-orm applies, so the two keep one version.
+      drizzle:
+        patterns: ["drizzle-kit", "drizzle-orm"]
+      # @effect/tsgo checks types with its own build of TypeScript, so minor and patch updates of it and of typescript share one pull request.
       tooling:
-        patterns: ["@commitlint/*", "lefthook", "oxfmt", "oxlint", "oxlint-tsgolint", "typescript"]
+        patterns:
+          [
+            "@commitlint/*",
+            "@effect/tsgo",
+            "knip",
+            "lefthook",
+            "oxc-parser",
+            "oxfmt",
+            "oxlint",
+            "oxlint-tsgolint",
+            "typescript",
+            "vitest"
+          ]
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
