@@ -18,7 +18,7 @@ updates:
       # drizzle-kit writes the migrations that drizzle-orm applies, so the two keep one version.
       drizzle:
         patterns: ["drizzle-kit", "drizzle-orm"]
-      # @effect/tsgo checks types with its own build of TypeScript, so its minor and patch updates share this one with typescript.
+      # @effect/tsgo checks types with its own build of TypeScript, so minor and patch updates of it and of typescript share one pull request.
       tooling:
         patterns:
           [
