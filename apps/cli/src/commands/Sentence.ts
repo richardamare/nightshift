@@ -1,10 +1,10 @@
 /** Every failure of a command as the one sentence a person reads. A new error does not compile until it has one. */
 import * as Match from "effect/Match"
-import type * as Server from "@/server/Server.ts"
+import type * as Listener from "@/server/Listener.ts"
 import * as Settings from "@/settings/Settings.ts"
 import type * as Database from "@/store/Database.ts"
 
-export type Failure = Settings.SettingWrong | Database.FolderNotMade | Database.NotOpened | Server.PortInUse
+export type Failure = Settings.SettingWrong | Database.FolderNotMade | Database.NotOpened | Listener.PortInUse
 
 export const of = (failure: Failure): string =>
   Match.valueTags(failure, {

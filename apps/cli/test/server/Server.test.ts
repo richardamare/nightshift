@@ -1,26 +1,20 @@
-import * as BunHttpServer from "@effect/platform-bun/BunHttpServer"
 import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import * as HttpRouter from "effect/http/HttpRouter"
 import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
+import * as Listener from "@/server/Listener.ts"
 import * as Server from "@/server/Server.ts"
 import * as Store from "@/store/Store.ts"
 import * as Nightshift from "../program/nightshift.ts"
 import * as Recording from "../recording.ts"
 import * as DatabaseFile from "../store/databaseFile.ts"
 
-/** Serves the routes over this store until the scope closes, and gives the port. */
+/** Serves what the server answers with over this store until the scope closes, and gives the port. */
 const serving = <E, R>(store: Layer.Layer<Store.Store, E, R>) =>
   Effect.gen(function* () {
     const port = yield* Nightshift.freePort
-    yield* Layer.build(
-      HttpRouter.serve(Server.routes(port), { disableLogger: true, disableListenLog: true }).pipe(
-        Layer.provide(store),
-        Layer.provide(BunHttpServer.layer({ hostname: "127.0.0.1", port }))
-      )
-    )
+    yield* Layer.build(Server.app(port).pipe(Layer.provide(store), Layer.provide(Listener.layer(port))))
     return port
   })
 
