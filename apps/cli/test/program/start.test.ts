@@ -143,6 +143,23 @@ layer(BunServices.layer)("starting the server", (it) => {
     })
   )
 
+  it.effect("opens the database before the port, so a file it cannot use comes first", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const { env } = yield* Nightshift.settings
+      yield* Nightshift.start({ env })
+      const home = yield* Nightshift.newFolder
+      const file = path.join(home, "nightshift.db")
+      yield* fileSystem.writeFileString(file, "rubbish\n".repeat(200))
+
+      yield* cannotStart(
+        { ...env, NIGHTSHIFT_HOME: home },
+        `The database ${file} cannot be opened: file is not a database.`
+      )
+    })
+  )
+
   it.effect("says which setting is wrong", () =>
     Effect.gen(function* () {
       const { env } = yield* Nightshift.settings
