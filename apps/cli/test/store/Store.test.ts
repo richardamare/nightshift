@@ -35,7 +35,7 @@ layer(BunServices.layer)("the store", (it) => {
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
           assert.deepStrictEqual(yield* store.list, [])
-          assert.deepStrictEqual(yield* Effect.flip(store.show(run(1))), new Run.NotFound())
+          assert.deepStrictEqual(yield* Effect.flip(store.show(run(1))), new Run.NotFound({ id: "1" }))
         })
       )
     })
@@ -87,7 +87,7 @@ layer(BunServices.layer)("the store", (it) => {
         Effect.gen(function* () {
           yield* store.create(brief)
           const refused = yield* Effect.flip(store.addMessage(run(2), message("to nobody")))
-          assert.deepStrictEqual(refused, new Run.NotFound())
+          assert.deepStrictEqual(refused, new Run.NotFound({ id: "2" }))
         })
       )
 

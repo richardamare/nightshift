@@ -144,7 +144,7 @@ export const make = Effect.gen(function* () {
     ).pipe(
       Effect.filterOrFail(
         (saved) => saved,
-        () => new Run.NotFound()
+        () => new Run.NotFound({ id: String(runId) })
       )
     )
   })
@@ -164,7 +164,10 @@ export const make = Effect.gen(function* () {
         .orderBy(Table.events.seq)
         .pipe(Effect.flatMap((rows) => decodeEvents(rows.map(written))))
     )
-    const run = yield* Effect.mapError(Effect.fromOption(Run.fromEvents(events)), () => new Run.NotFound())
+    const run = yield* Effect.mapError(
+      Effect.fromOption(Run.fromEvents(events)),
+      () => new Run.NotFound({ id: String(runId) })
+    )
     yield* Effect.annotateCurrentSpan({ messageCount: run.messages.length })
     return run
   })

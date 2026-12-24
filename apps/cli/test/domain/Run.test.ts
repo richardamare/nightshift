@@ -87,8 +87,7 @@ describe("a run in the list", () => {
   })
 })
 
-const readId = (typed: string): number | string =>
-  Result.match(Run.parseId(typed), { onSuccess: (id): number | string => id, onFailure: ({ _tag }) => _tag })
+const readId = (typed: string): number => Result.getOrThrow(Run.parseId(typed))
 
 describe("a run id", () => {
   it.each([
@@ -116,7 +115,7 @@ describe("a run id", () => {
     "9007199254740992",
     "9007199254740993"
   ])("is not read from %j, which names no run", (typed) => {
-    assert.strictEqual(readId(typed), "RunNotFound")
+    assert.deepStrictEqual(Run.parseId(typed), Result.fail(new Run.NotFound({ id: typed })))
   })
 
   it.each([0, -1, 1.5, Number.NaN])("is never %d", (value) => {

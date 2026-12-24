@@ -10,7 +10,10 @@ export const Id = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(Schema
 
 export type Id = typeof Id.Type
 
-export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()("RunNotFound", {}) {}
+/** No run has this id. It is the id as it was typed, which need not be a number. */
+export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()("RunNotFound", {
+  id: Schema.String
+}) {}
 
 /** A run id is written one way: digits, the first of them not a zero. `01` and `1e0` name no run. */
 const spelling = /^[1-9][0-9]*$/
@@ -20,7 +23,7 @@ const asId = Schema.decodeOption(Id)
 export const parseId = (typed: string): Result.Result<Id, NotFound> =>
   Result.fromOption(
     Option.liftPredicate(typed, (text) => spelling.test(text)).pipe(Option.flatMap((digits) => asId(Number(digits)))),
-    () => new NotFound()
+    () => new NotFound({ id: typed })
   )
 
 const happened = { runId: Id, at: Schema.DateTimeUtcFromString }

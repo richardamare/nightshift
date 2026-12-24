@@ -24,7 +24,7 @@ const serving = Effect.gen(function* () {
 
 const answered = (status: number, body: unknown) => ({ status, body: JSON.stringify(body) })
 
-const notFound = answered(404, { _tag: "RunNotFound" })
+const notFound = (id: string) => answered(404, { _tag: "RunNotFound", id })
 
 const missing = (section: string) => ({ _tag: "SectionMissing", section })
 
@@ -99,9 +99,11 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
       const { post, get } = yield* serving
       yield* post("/runs", { brief })
 
-      for (const id of ["2", "0", "01", "1e0", "0x1", "%201", "1%20", "+1", "-1", "1.0", "abc", "9007199254740993"]) {
-        assert.deepStrictEqual(yield* get(`/runs/${id}`), notFound, id)
-        assert.deepStrictEqual(yield* post(`/runs/${id}/messages`, { text: "to nobody" }), notFound, id)
+      const written = ["2", "0", "01", "1e0", "0x1", "%201", "1%20", "+1", "-1", "1.0", "abc", "9007199254740993"]
+      for (const inPath of written) {
+        const unknown = notFound(decodeURIComponent(inPath))
+        assert.deepStrictEqual(yield* get(`/runs/${inPath}`), unknown, inPath)
+        assert.deepStrictEqual(yield* post(`/runs/${inPath}/messages`, { text: "to nobody" }), unknown, inPath)
       }
       assert.include((yield* get("/runs/1")).body, '"messages":[]')
     })
