@@ -90,11 +90,11 @@ export const sections = <const Name extends string>(text: string, names: Readonl
   const opened = (open: Option.Option<Open>, token: Marked.Token): Option.Option<Open> =>
     Option.match(asHeading(token), {
       onNone: () => open,
-      onSome: ({ depth, text }) => {
-        const name = comparable(text)
+      onSome: (heading) => {
+        const name = comparable(heading.text)
         return known.includes(name)
-          ? Option.some({ name, depth })
-          : Option.filter(open, (section) => depth > section.depth)
+          ? Option.some({ name, depth: heading.depth })
+          : Option.filter(open, ({ depth }) => heading.depth > depth)
       }
     })
   // Every block that stands in a section, the heading that starts it included, with the name of the section.
