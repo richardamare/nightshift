@@ -9,5 +9,8 @@
   "dependencies": {
     "@effect/platform-bun": "4.2.2",
     "effect": "4.2.2"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.2"
   }
 }
