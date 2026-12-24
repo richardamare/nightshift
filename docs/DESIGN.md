@@ -1,6 +1,6 @@
 # Design
 
-This document explains how Nightshift is meant to work and why. Unless a sentence says **Decided**, read it as **Proposed**. [Product](PRODUCT.md) covers the reasons for building it, and [Security](SECURITY.md) covers what protects the code.
+This document explains how Nightshift is meant to work and why. Unless a sentence says **Decided**, read it as **Proposed**. [What runs today](#what-runs-today) is the exception: it says what the code does. [Product](PRODUCT.md) covers the reasons for building it, and [Security](SECURITY.md) covers what protects the code.
 
 ## Three parts
 
@@ -14,17 +14,33 @@ The split puts each decision where it can be trusted. The server decides what ca
 
 **Decided:** TypeScript, Bun, and Effect 4. T3 Code starts the agents. The server is a separate application and does not change T3 Code.
 
+**Decided**, for how it is built:
+
+- The work goes step by step instead of one first version at once. [Build order](#build-order) holds the steps.
+- One application, `apps/cli`, and no packages yet.
+- Effect, imported with `import * as`.
+- Bun for everything.
+- Strict oxlint and oxfmt.
+- Drizzle, with transactions, for the database and its migrations.
+- Nightshift uses OpenTelemetry and Jaeger.
+
 ## Words and states
 
 | Thing    | What it is                                     | States                                                                  |
 | -------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
 | Run      | one goal in one project                        | draft → auditing → plan_gate → active ⇄ waiting → done, or cancelled    |
+| Brief    | the text that asks for a run, kept as written  | none                                                                    |
+| Section  | a part of a brief under a heading it names     | none                                                                    |
+| Message  | text a person adds to a run, never blank       | none                                                                    |
+| Event    | something that happened to a run               | none                                                                    |
 | Part     | a group of units that becomes one pull request | pending → building → reviewing → proving → pr_open → merged, or dropped |
 | Unit     | one small change with its own spec             | draft → ready → running ⇄ blocked → integrated, or dropped              |
 | Step     | one stage of a unit or part                    | pending → running → passed, failed, or skipped                          |
 | Attempt  | one agent working on one step                  | live → result, question, failed, lost, or cancelled                     |
 | Gate     | a decision only a person can make              | open → approved or returned                                             |
 | Question | something an agent could not decide            | open → answered or withdrawn                                            |
+
+A brief is Markdown. Its sections are `Goal` and `Done when`, which are required, and `Owner said`, `Read first`, `Limits` and `Report`. A brief is accepted when each required section has text. A message is kept with the time it was saved. There are two events, `RunCreated` with the brief and `MessageAdded` with the text of a message, and a run is what its events add up to.
 
 These rules hold in every state:
 
@@ -35,6 +51,41 @@ These rules hold in every state:
 - An approval belongs to one commit. A new commit needs a new approval.
 - A gate never approves itself because time passed.
 - An agent that changed nothing cannot pass a step that needs a change.
+
+## What runs today
+
+One application, `apps/cli`, is both the server and the commands. It keeps the brief and messages of a run, and no agent runs. The [README](../README.md#try-it) shows it.
+
+- `nightshift serve` listens on `127.0.0.1` and keeps everything in `nightshift.db` in the data folder.
+- `nightshift run create`, `message`, `show` and `list` send to the server and read back.
+- The commands connect to the server directly: they ignore a proxy that the environment names and follow no redirect.
+
+### Storage
+
+There is one table, `events`, in SQLite. A run is the row of its creation and the rows of its messages. A `runs` table comes with the first state that changes. The table holds what happened to a run and when, not yet who did it or why. It refuses an `UPDATE` and a `DELETE`.
+
+- A save is one transaction, and the server answers after its commit.
+- The database is opened with `synchronous = FULL` and `fullfsync`, which ask SQLite to have a commit on the disk before it ends. This is configured and read back, not tested with a real power loss.
+- While another program holds the write lock of the database, a save waits up to 5 s and then fails, and nothing of it is kept. SQLite is called synchronously, so the whole server waits with it.
+- A start takes the write lock for the migrations. It waits up to 5 s while another program holds the database, and then refuses.
+- Nothing stops two servers on different ports from using one data folder. A save takes the write lock before it reads, so two runs do not get one id.
+- SQLite keeps `nightshift.db-wal` and `nightshift.db-shm` beside the database file. A copy of `nightshift.db` alone can miss what was saved last.
+
+[Drizzle](https://orm.drizzle.team) reads and writes the table. Its version is a release candidate, because the stable version has no driver for Effect 4. Of `apps/cli/src` only `store` imports it, and a lint rule holds that.
+
+### When something goes wrong
+
+- When the server dies between saving and answering, or no answer comes in 30 s, a command that sends something says that it may be saved, and to look before sending it again. It does not try again by itself.
+- **Proposed:** before an agent or a runner sends messages by itself, each message needs a key, so that sending it twice saves it once.
+- A reader that stops early, as in `nightshift run show 1 | head`, ends the command quietly.
+
+### Traces
+
+Nothing exports a trace yet. The names are ready: the operations of the commands, the client, the server and the store each have a span, and one `nightshift run` command is one trace, from the command through HTTP to the SQL statement.
+
+What an exporter takes from a span, which is its name, attributes, events and the message of its error, holds no text of a brief or message and no file path, and neither does a log line. A trace does hold the address of the server with its port, which Effect's own HTTP spans add.
+
+Two gaps are left for the step that brings traces. A failure nobody foresaw prints one sentence and leaves its cause nowhere. And inside the server, such a failure ends the spans of the store, of the check of a brief and of SQL with its own message, which could hold anything, a text or a path included.
 
 ## The path of a change
 
@@ -135,7 +186,7 @@ locked: [permissions.never, permissions.ask_approver]
 
 ## Storage and API
 
-The server keeps everything in one SQLite database. The tables fall into five groups:
+The server keeps everything in one SQLite database. The tables fall into five groups, of which [the server that runs today](#storage) has `events` alone:
 
 | Group               | Tables                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------ |
@@ -153,7 +204,7 @@ The API is typed with Effect HttpApi. People, leads, and runners have separate t
 
 **A server, not a skill or a script.** A skill lives inside one conversation and ends with it. It also cannot refuse a merge. **Decided.**
 
-**SQLite.** There is one server process, so counting the limits and taking the next unit fit in one transaction. Two runners cannot both take the last slot. The database is one file to back up. PostgreSQL becomes the better choice when a second server process is needed.
+**SQLite.** There is one server process, so counting the limits and taking the next unit fit in one transaction. Two runners cannot both take the last slot. There is one database to back up. PostgreSQL becomes the better choice when a second server process is needed.
 
 **Our own state machine, not `effect/workflow`.** In a trial on version 4.2.2, a run waiting at a gate picked up a newer workflow definition after an update. That breaks the rule that a run keeps its configuration. The modules are also marked unstable, and we would still need our own tables for everything people see.
 
@@ -168,23 +219,25 @@ The API is typed with Effect HttpApi. People, leads, and runners have separate t
 
 ## Build order
 
-Each unit can be proven alone. The proofs A to D are in [Product](PRODUCT.md#when-the-first-version-is-done).
+Each step can be proven alone. The proofs A to D are in [Product](PRODUCT.md#when-the-first-version-is-done).
 
-| #   | Unit                                                               | Proven by                                                            |
-| --- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| 1   | **Core**: tables, allowed moves, API, events, and a pretend runner | every allowed and refused move, and a restart in the middle of a run |
-| 2   | **Runner**: clones, branches, T3 Code                              | proof B with pretend agents                                          |
-| 3   | **Configuration**: team repository, versions, parameters, locks    | the configuration half of proof D                                    |
-| 4   | **Parallel work and limits**                                       | proof A with pretend agents                                          |
-| 5   | **People, sensitive areas, and gates**                             | proof C, and the rest of proof D                                     |
-| 6   | **Browser proof**                                                  | a small application where a broken feature is refused                |
-| 7   | **Pull requests**: open, watch, merge                              | a pretend Git host, then a private test repository                   |
-| 8   | **Lead commands, waiting list, and notifications**                 | proofs A to D with real agents on two computers                      |
+| #   | Step                                                                       | Proven by                                                            |
+| --- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 1   | **A server that keeps briefs**, which [runs today](#what-runs-today)       | every message it said it saved is there after the server is killed   |
+| 2   | **Traces, logs and devtools with Jaeger**                                  | one command seen as one trace in Jaeger                              |
+| 3   | **Core**: the other tables, allowed moves, their API, and a pretend runner | every allowed and refused move, and a restart in the middle of a run |
+| 4   | **Runner**: clones, branches, T3 Code                                      | proof B with pretend agents                                          |
+| 5   | **Configuration**: team repository, versions, parameters, locks            | the configuration half of proof D                                    |
+| 6   | **Parallel work and limits**                                               | proof A with pretend agents                                          |
+| 7   | **People, sensitive areas, and gates**                                     | proof C, and the rest of proof D                                     |
+| 8   | **Browser proof**                                                          | a small application where a broken feature is refused                |
+| 9   | **Pull requests**: open, watch, merge                                      | a pretend Git host, then a private test repository                   |
+| 10  | **Lead commands, waiting list, and notifications**                         | proofs A to D with real agents on two computers                      |
 
 For every rule that protects something, a test removes the rule once and must fail.
 
 ## What could sink this
 
-1. **T3 Code may not do what we need.** Unchecked: running an agent in a folder we choose, continuing its conversation, cancelling it, and telling a usage limit from a failure. Unit 2 starts with this check, because a no changes the runner's design.
-2. **It is a lot of work before it helps.** In this order, daily work gets better only after unit 8. The current way of working stays in use until then. A smaller first version that reaches the owner sooner would be a better order, and it depends on which part of the day should improve first.
+1. **T3 Code may not do what we need.** Unchecked: running an agent in a folder we choose, continuing its conversation, cancelling it, and telling a usage limit from a failure. The runner step starts with this check, because a no changes the runner's design.
+2. **It is a lot of work before it helps.** In this order, daily work gets better only after step 10. The current way of working stays in use until then. Each step can be tried when it is done, and which part of the day should improve first can still change the order.
 3. **Paths miss some risk.** A change can break sign-in without touching a sign-in file. Only a reviewer catches that.
