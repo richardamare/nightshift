@@ -164,6 +164,32 @@ describe("the sections of a text", () => {
     assert.deepStrictEqual(sections(text)("Done when"), absent)
   })
 
+  // Each text is one that a pattern or a walk of quadratic time needs many seconds for.
+  it.each([
+    ["emphasis marks without a pair", `# Goal\n${"_foo_bar ".repeat(28_000)}`],
+    ["comments that never end", `# Goal\n${"<!-- ".repeat(50_000)}`],
+    ["backticks without a pair", `# Goal\nx${"`".repeat(250_000)}`],
+    ["tildes before a line separator", `# Goal\n<div>\n${"~".repeat(100_000)}\u2028x`],
+    ["headings", "# Goal\n".repeat(150_000)]
+  ])("reads a long text of %s in under a second", (_, text) => {
+    const from = performance.now()
+
+    goal(text)
+
+    assert.isBelow(performance.now() - from, 1000)
+  })
+
+  it("reads a line that ends with a carriage return alone", () => {
+    assert.deepStrictEqual(goal(complete.replaceAll("\n", "\r")), found("Export invoices."))
+  })
+
+  it.each([
+    ["a run of two before a comment and one after", "`` <!-- a --> `", "``  `"],
+    ["a longer run inside it", "` ``` <!-- a --> `", "` ``` <!-- a --> `"]
+  ])("takes a code span to end at a run of as many backticks: %s", (_, line, read) => {
+    assert.deepStrictEqual(goal(withGoal("# Goal", line)), found(read))
+  })
+
   it("has the lines of every section of a name", () => {
     assert.deepStrictEqual(goal(withGoal("# Goal", "# Goal", "Export invoices.")), found("Export invoices."))
   })
