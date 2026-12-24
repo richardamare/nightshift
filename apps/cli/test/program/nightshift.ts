@@ -172,14 +172,14 @@ export const send = (port: number, { method = "GET", path, headers, body = "", v
       socket.write([`${method} ${path} HTTP/${version}`, ...lines, "", body].join("\r\n"))
     })
     socket.setEncoding("utf8")
-    let answer = ""
+    let received = ""
     socket.on("data", (chunk) => {
-      answer += String(chunk)
+      received += String(chunk)
     })
     socket.on("error", (error) => resume(Effect.fail(error)))
     socket.on("end", () => {
-      const end = answer.indexOf("\r\n\r\n")
-      resume(Effect.succeed({ status: Number(answer.split(" ")[1]), body: answer.slice(end + 4) }))
+      const end = received.indexOf("\r\n\r\n")
+      resume(Effect.succeed({ status: Number(received.split(" ")[1]), body: received.slice(end + 4) }))
     })
     return Effect.sync(() => socket.destroy())
   })
