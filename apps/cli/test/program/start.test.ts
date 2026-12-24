@@ -3,7 +3,26 @@ import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
+import * as Net from "node:net"
+import * as Os from "node:os"
+import * as Repository from "../../../../lint/repository.ts"
 import * as Nightshift from "./nightshift.ts"
+
+/** Runs `serve` where it cannot start and checks that it says why in one line and ends with exit code 1. */
+const cannotStart = (env: Record<string, string | undefined>, sentence: string) =>
+  Effect.gen(function* () {
+    const main = yield* Nightshift.main
+    const { exitCode, stdout, stderr } = yield* Repository.run(yield* Nightshift.newFolder, [main, "serve"], env)
+    assert.deepStrictEqual({ exitCode, stdout, stderr }, { exitCode: 1, stdout: "", stderr: `${sentence}\n` })
+  })
+
+/** Whether a connection to the port on this address is taken. */
+const reaches = (host: string, port: number) =>
+  Effect.callback<boolean>((resume) => {
+    const socket = Net.connect(port, host, () => resume(Effect.succeed(true)))
+    socket.on("error", () => resume(Effect.succeed(false)))
+    return Effect.sync(() => socket.destroy())
+  })
 
 /**
  * A folder whose `.env` moves the data folder and whose `bunfig.toml` runs code before any program that Bun starts
@@ -56,6 +75,120 @@ layer(BunServices.layer)("a program started in a folder with its own Bun setting
       }
 
       yield* startsApart(folder, ["bun", "run", "nightshift", "serve"])
+    })
+  )
+})
+
+layer(BunServices.layer)("starting the server", (it) => {
+  it.effect("makes the data folder for its owner only and says where it listens", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const { port, home, env } = yield* Nightshift.settings
+
+      const server = yield* Nightshift.start({ env })
+
+      assert.deepStrictEqual(
+        [...server.printed],
+        [`Listening on http://127.0.0.1:${port}`, `Database: ${path.join(home, "nightshift.db")}`]
+      )
+      assert.strictEqual((yield* fileSystem.stat(home)).mode & 0o777, 0o700)
+    })
+  )
+
+  // A machine with no other address than its own has nothing to try here.
+  it.effect("listens on no address but 127.0.0.1", () =>
+    Effect.gen(function* () {
+      const { port, env } = yield* Nightshift.settings
+      yield* Nightshift.start({ env })
+      const others = Object.values(Os.networkInterfaces())
+        .flatMap((addresses) => addresses ?? [])
+        .filter((address) => address.family === "IPv4" && !address.internal)
+
+      assert.isTrue(yield* reaches("127.0.0.1", port))
+      for (const host of ["::1", ...others.map(({ address }) => address)]) {
+        assert.isFalse(yield* reaches(host, port), host)
+      }
+    })
+  )
+
+  it.effect("ends without a word on Ctrl-C", () =>
+    Effect.gen(function* () {
+      const { env } = yield* Nightshift.settings
+      const server = yield* Nightshift.start({ env })
+
+      assert.deepStrictEqual(yield* server.stop("SIGINT"), { exitCode: 130, stderr: "" })
+    })
+  )
+
+  it.effect("says that the port is in use", () =>
+    Effect.gen(function* () {
+      const { port, env } = yield* Nightshift.settings
+      yield* Nightshift.start({ env })
+
+      yield* cannotStart(env, `Port ${port} is in use, so stop what listens on it or set NIGHTSHIFT_PORT to another.`)
+    })
+  )
+
+  it.effect("says which setting is wrong", () =>
+    Effect.gen(function* () {
+      const { env } = yield* Nightshift.settings
+      const port = "NIGHTSHIFT_PORT must be a whole number from 1024 to 65535."
+
+      yield* cannotStart({ ...env, NIGHTSHIFT_PORT: "80" }, port)
+      yield* cannotStart({ ...env, NIGHTSHIFT_PORT: "port" }, port)
+      yield* cannotStart(
+        { ...env, NIGHTSHIFT_HOME: undefined, HOME: undefined },
+        "Set NIGHTSHIFT_HOME to the data folder, because HOME is not set."
+      )
+    })
+  )
+
+  it.effect("says that the data folder cannot be made", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const { env } = yield* Nightshift.settings
+      const file = path.join(yield* Nightshift.newFolder, "file")
+      yield* fileSystem.writeFileString(file, "")
+      const home = path.join(file, "data")
+
+      yield* cannotStart(
+        { ...env, NIGHTSHIFT_HOME: home },
+        `The data folder ${home} cannot be made, so check NIGHTSHIFT_HOME and the permissions above it.`
+      )
+    })
+  )
+
+  it.effect("says that the database cannot be opened in a folder it may not write", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const { env } = yield* Nightshift.settings
+      const home = yield* Nightshift.newFolder
+      // The folder gets its permissions back before the test removes it.
+      yield* Effect.acquireRelease(fileSystem.chmod(home, 0o500), () => Effect.orDie(fileSystem.chmod(home, 0o700)))
+
+      yield* cannotStart(
+        { ...env, NIGHTSHIFT_HOME: home },
+        `The database ${path.join(home, "nightshift.db")} cannot be opened: unable to open database file.`
+      )
+    })
+  )
+
+  it.effect("says that a file full of rubbish is no database", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const { env } = yield* Nightshift.settings
+      const home = yield* Nightshift.newFolder
+      const file = path.join(home, "nightshift.db")
+      yield* fileSystem.writeFileString(file, "rubbish\n".repeat(200))
+
+      yield* cannotStart(
+        { ...env, NIGHTSHIFT_HOME: home },
+        `The database ${file} cannot be opened: file is not a database.`
+      )
     })
   )
 })

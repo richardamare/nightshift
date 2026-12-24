@@ -1,10 +1,14 @@
-/** The real program for a test: a port and a folder of its own, and a server that is stopped with the test. */
+/**
+ * The real program for a test: a port and a folder of its own, a server that is stopped with the test, and a client that
+ * sends a request exactly as it is written.
+ */
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
 import * as ChildProcess from "effect/process/ChildProcess"
 import * as Stream from "effect/Stream"
+import * as Net from "node:net"
 
 /** The path of the program. */
 export const main = Effect.gen(function* () {
@@ -63,3 +67,41 @@ export const start = (options: {
       })
     return { printed, stop }
   })
+
+/** What is sent to a server. A header given as `undefined` is left out, `Host` included. */
+export type Request = {
+  readonly method?: string
+  readonly path: string
+  readonly headers?: Record<string, string | undefined>
+  /** Sent as JSON. */
+  readonly body?: string
+  readonly version?: "1.0" | "1.1"
+}
+
+/** Writes the request over a connection of its own and gives the status and the body of the answer. */
+export const send = (port: number, { method = "GET", path, headers, body = "", version = "1.1" }: Request) => {
+  const written = {
+    host: `127.0.0.1:${port}`,
+    connection: "close",
+    "content-type": "application/json",
+    "content-length": String(Buffer.byteLength(body)),
+    ...headers
+  }
+  const lines = Object.entries(written).flatMap(([name, value]) => (value === undefined ? [] : [`${name}: ${value}`]))
+  return Effect.callback<{ readonly status: number; readonly body: string }, Error>((resume) => {
+    const socket = Net.connect(port, "127.0.0.1", () => {
+      socket.write([`${method} ${path} HTTP/${version}`, ...lines, "", body].join("\r\n"))
+    })
+    socket.setEncoding("utf8")
+    let answer = ""
+    socket.on("data", (chunk) => {
+      answer += String(chunk)
+    })
+    socket.on("error", (error) => resume(Effect.fail(error)))
+    socket.on("end", () => {
+      const end = answer.indexOf("\r\n\r\n")
+      resume(Effect.succeed({ status: Number(answer.split(" ")[1]), body: answer.slice(end + 4) }))
+    })
+    return Effect.sync(() => socket.destroy())
+  })
+}
