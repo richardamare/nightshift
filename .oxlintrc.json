@@ -90,6 +90,34 @@
         ],
         "no-restricted-properties": ["error", { "object": "Math", "property": "random" }]
       }
+    },
+    {
+      // The domain knows nothing of SQL, HTTP, the command line or Bun. It imports plain data only: these modules of
+      // effect, marked and its own files.
+      "files": ["apps/cli/src/domain/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**",
+                  "!effect/Array",
+                  "!effect/Brand",
+                  "!effect/DateTime",
+                  "!effect/Option",
+                  "!effect/Result",
+                  "!effect/Schema",
+                  "!marked",
+                  "!./*.ts"
+                ],
+                "message": "The domain imports only plain data. Add a module of effect to this list when it is that."
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   // The examples in lint/fixtures break the rules on purpose; lint/test/rules.test.ts checks them.
