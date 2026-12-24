@@ -59,7 +59,7 @@ export const attempt = <A, R>(work: Effect.Effect<A, AnyError, R>): Effect.Effec
  * Makes the data folder when it is missing, readable by its owner only, and gives the path of the database file in it.
  * A folder that is there already keeps its permissions.
  */
-export const fileIn = Effect.fn("Server.databaseIn")(function* (folder: string) {
+export const fileIn = Effect.fn("Database.fileIn")(function* (folder: string) {
   const fileSystem = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   // The platform's error names the folder in its message, so it must not be the error that ends the span.
