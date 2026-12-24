@@ -10,6 +10,8 @@ import * as Console from "effect/Console"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
+import type * as PlatformError from "effect/PlatformError"
+import * as Predicate from "effect/Predicate"
 import * as Stdio from "effect/Stdio"
 import * as Stream from "effect/Stream"
 import * as Client from "@/client/Client.ts"
@@ -69,6 +71,10 @@ const message = Effect.fn("Cli.message")(
 const written = ({ brief, messages }: Run.Run): string =>
   [brief, ...messages.map(({ savedAt, text }) => `--- message, ${DateTime.formatIso(savedAt)} ---\n${text}`)].join("\n")
 
+/** Whether a write failed because what reads the output has stopped, as `head` does after the lines it wanted. */
+const readerStopped = ({ cause }: PlatformError.PlatformError) =>
+  Predicate.hasProperty(cause, "code") && cause.code === "EPIPE"
+
 const show = Effect.fn("Cli.show")(
   function* (typed: string) {
     const id = yield* Effect.fromResult(Run.parseId(typed))
@@ -78,7 +84,11 @@ const show = Effect.fn("Cli.show")(
     yield* Effect.annotateCurrentSpan({ messageCount: run.messages.length })
     const stdio = yield* Stdio.Stdio
     // Written to the stream itself, because the console would add a line break of its own.
-    yield* Stream.make(written(run)).pipe(Stream.run(stdio.stdout()), Effect.orDie)
+    yield* Stream.make(written(run)).pipe(
+      Stream.run(stdio.stdout()),
+      Effect.catchIf(readerStopped, () => Effect.void),
+      Effect.orDie
+    )
   },
   Effect.provide(Client.layer),
   Unforeseen.instead

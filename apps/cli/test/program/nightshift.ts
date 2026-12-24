@@ -1,6 +1,7 @@
 /**
- * The real program for a test: a port and a folder of its own, a command that is run, a server that is stopped with the
- * test, a client that sends a request exactly as it is written, and something else that listens on a port.
+ * The real program for a test: a port and a folder of its own, a command that is run, alone or in a shell, a server that
+ * is stopped with the test, a client that sends a request exactly as it is written, and something else that listens on a
+ * port.
  */
 import { assert } from "@effect/vitest"
 import * as Effect from "effect/Effect"
@@ -45,6 +46,20 @@ export const settings = Effect.gen(function* () {
 export const run = (env: Record<string, string | undefined>, args: ReadonlyArray<string>, input?: Uint8Array) =>
   Effect.gen(function* () {
     return yield* Repository.run(yield* newFolder, [yield* main, ...args], env, input)
+  })
+
+/**
+ * Runs the program as a part of this line of Bash, in which `"$@"` stands for the program with its arguments, with these
+ * bytes as the standard input of the line.
+ */
+export const inShell = (
+  env: Record<string, string | undefined>,
+  line: string,
+  args: ReadonlyArray<string>,
+  input?: Uint8Array
+) =>
+  Effect.gen(function* () {
+    return yield* Repository.run(yield* newFolder, ["bash", "-c", line, "bash", yield* main, ...args], env, input)
   })
 
 /** Runs the program where it fails and checks that all it says is this sentence, on standard error, with exit code 1. */

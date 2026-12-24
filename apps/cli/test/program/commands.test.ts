@@ -110,6 +110,24 @@ layer(BunServices.layer)("nightshift run", (it) => {
   )
 
   it.effect(
+    "ends quietly when what reads its output stops early",
+    () =>
+      Effect.gen(function* () {
+        const { env, run } = yield* serving
+        const { write } = yield* files
+        // Longer than a pipe holds, as the brief and as the line of the list, so writing is not over when head is.
+        const long = `# Goal\n${"x".repeat(1_000_000)}\n# Done when\ny\n`
+        assert.deepStrictEqual(yield* run(["run", "create", yield* write("long.md", long)]), printed("1\n"))
+        const head = (args: ReadonlyArray<string>) =>
+          Nightshift.inShell(env, `"$@" | head -c 6; exit "\${PIPESTATUS[0]}"`, args)
+
+        assert.deepStrictEqual(yield* head(["run", "show", "1"]), printed("# Goal"))
+        assert.deepStrictEqual(yield* head(["run", "list"]), printed("1  202"))
+      }),
+    manyPrograms
+  )
+
+  it.effect(
     "refuses a brief that lacks a section or its text, and keeps nothing of it",
     () =>
       Effect.gen(function* () {
