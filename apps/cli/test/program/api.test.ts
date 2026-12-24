@@ -2,7 +2,7 @@ import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Path from "effect/Path"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 import * as DatabaseFile from "../store/databaseFile.ts"
 import * as Nightshift from "./nightshift.ts"
 

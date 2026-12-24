@@ -10,8 +10,8 @@ import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
-import * as DatabaseFile from "./databaseFile.ts"
 import type * as Schema from "@/lib/Schema.ts"
+import * as DatabaseFile from "./databaseFile.ts"
 
 const brief = Brief.Brief.make("# Goal\nExport invoices.\n# Done when\nThe file opens.")
 
