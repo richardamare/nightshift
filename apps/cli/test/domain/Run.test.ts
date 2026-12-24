@@ -136,16 +136,9 @@ describe("a run id", () => {
 
 const readEvent = Schema.decodeUnknownOption(Run.Event)
 
-const happenedAt = "2026-01-02T03:04:05.000Z"
+const storedCreation = { _tag: "RunCreated", runId: 1, at: start, brief }
 
-const storedCreation = {
-  _tag: "RunCreated",
-  runId: 1,
-  at: happenedAt,
-  brief: "# Goal\nExport invoices.\n# Done when\nThe file opens."
-}
-
-const storedMessage = { _tag: "MessageAdded", runId: 1, at: happenedAt, text: "Use the new format." }
+const storedMessage = { _tag: "MessageAdded", runId: 1, at: start, text: "Use the new format." }
 
 describe("an event", () => {
   it.each([storedCreation, storedMessage])("of tag $_tag is read and written back the same", (stored) => {
