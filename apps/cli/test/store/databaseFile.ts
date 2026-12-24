@@ -1,4 +1,4 @@
-/** A database file for a test, the store on it, and SQL run on it past the store. */
+/** A database file for a test, the store on it, and SQL run on it and its write lock held past the store. */
 import * as SqliteClient from "@effect/sql-sqlite-bun/SqliteClient"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -24,4 +24,12 @@ export const query = (file: string, statement: string) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient
     return yield* sql.unsafe(statement)
+  }).pipe(Effect.provide(SqliteClient.layer({ filename: file })))
+
+/** Does the work while a connection of its own holds the write lock of the file, and gives the lock up with the work. */
+export const locked = <A, E, R>(file: string, work: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    // A transaction of this client takes the write lock when it begins.
+    return yield* sql.withTransaction(work)
   }).pipe(Effect.provide(SqliteClient.layer({ filename: file })))

@@ -89,7 +89,9 @@ const open = Effect.gen(function* () {
   // before it ends, on macOS also past the disk's own cache. No test cuts the power.
   yield* db.run(Drizzle.sql`PRAGMA synchronous = FULL`)
   yield* db.run(Drizzle.sql`PRAGMA fullfsync = 1`)
-  yield* Migrator.migrate(db, { migrationsFolder })
+  // The migrator reads which migrations are applied before it begins a transaction of its own. This one takes the
+  // write lock when it begins, so another program that opens the file at the same moment waits, and then reads them.
+  yield* db.transaction(() => Migrator.migrate(db, { migrationsFolder }))
   return db
 })
 
