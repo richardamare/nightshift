@@ -36,16 +36,20 @@ const markers = /^(?:(?:>|(?:[-+*]|\d{1,9}[.)])(?=\s|$)(?:\s+\[[ xX]\](?=\s|$))?
 /** A line that opens or closes a fenced code block. Three tildes are asked for, as `~{3,}.*` takes quadratic time. */
 const codeFence = /^(?:`{3,}[^`]*|~{3}.*)$/
 
+/** The parser's own rules for a line that draws a horizontal rule and for one that defines a link. Neither is shown. */
+const { hr, def } = Marked.Lexer.rules.block.normal
+
 const saysSomething = (line: string): boolean => {
   const rest = line.replace(markers, "")
-  return rest !== "" && !codeFence.test(rest)
+  return rest !== "" && !codeFence.test(rest) && !hr.test(rest) && !def.test(rest)
 }
 
 const trimmedLines = (text: string): ReadonlyArray<string> => text.split("\n").map((line) => line.trim())
 
 /** The lines that say something in a block that is not code. */
 const proseLines = (token: Marked.Token): ReadonlyArray<string> => {
-  if (token.type === "space" || token.type === "heading") return []
+  // A link definition can go on to a second line, so it is told by its block and not line by line.
+  if (token.type === "space" || token.type === "heading" || token.type === "def") return []
   const uncommented = token.raw.replace(commentOrCodeSpan, (match) =>
     match.startsWith("<!--") && match.endsWith("-->") ? "" : match
   )
@@ -54,9 +58,9 @@ const proseLines = (token: Marked.Token): ReadonlyArray<string> => {
 }
 
 /**
- * The lines of a block that say something. Blank lines, sub-headings, HTML comments, code fences and list or quote
- * markers with nothing after them say nothing. A code block at the top level is taken as code: each of its lines that is
- * not blank counts, comments and markers included.
+ * The lines of a block that say something. Blank lines, sub-headings, HTML comments, code fences, horizontal rules, link
+ * definitions and list or quote markers with nothing after them say nothing. A code block at the top level is taken as
+ * code: each of its lines that is not blank counts, comments, rules and markers included.
  */
 const textLines = (token: Marked.Token): ReadonlyArray<string> =>
   Option.match(asCodeBlock(token), {

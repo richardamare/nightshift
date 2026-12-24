@@ -99,7 +99,12 @@ describe("the sections of a text", () => {
     ["list and quote markers alone", lines("# Goal", "-", "+", "*", "", ">", "", "1.", "2)", "", "> - > <!-- a -->")],
     ["a task box with only a comment", lines("# Goal", "- [ ] <!-- what -->", "- [x]")],
     ["an empty code block", lines("# Goal", "```sh", "```", "~~~", "~~~")],
-    ["an empty code block in a list and in a quote", lines("# Goal", "- ```", "  ```", "", "> ~~~", "> ~~~")]
+    ["an empty code block in a list and in a quote", lines("# Goal", "- ```", "  ```", "", "> ~~~", "> ~~~")],
+    ["horizontal rules", lines("# Goal", "", "---", "", "***", "", "_ _ _")],
+    ["a horizontal rule in a quote and in a list", lines("# Goal", "> ---", "", "* ___")],
+    ["link definitions", lines("# Goal", "[one]: https://example.com", "[two]: <https://example.com/a b>")],
+    ["a link definition of two lines", lines("# Goal", "[one]: https://example.com", "'Title'")],
+    ["a link definition in a quote and in a list", lines("# Goal", "> [one]: /a", "", "- [two]: /b")]
   ])("has no line in a section with %s", (_, part) => {
     assert.deepStrictEqual(goal(withGoal(part)), nothing)
   })
@@ -123,20 +128,31 @@ describe("the sections of a text", () => {
     ["an unfilled list item", lines("- <!-- what -->", "- Export invoices."), "- Export invoices."],
     ["a code fence", lines("```sh", "bun run export", "```"), "bun run export"],
     ["a code fence in a quote", lines("> ```sh", "> bun run export", "> ```"), "> bun run export"],
-    ["a code fence in a list", lines("- ~~~", "  bun run export", "  ~~~"), "bun run export"]
+    ["a code fence in a list", lines("- ~~~", "  bun run export", "  ~~~"), "bun run export"],
+    ["a horizontal rule", lines("***", "Export invoices."), "Export invoices."],
+    ["a link definition", lines("[one]: https://example.com", "Export invoices."), "Export invoices."]
   ])("takes no line from %s", (_, part, only) => {
     assert.deepStrictEqual(goal(withGoal("# Goal", part)), found(only))
   })
 
-  it.each(["- [ ] Export.", "-5 degrees", "1.5 times faster", "```inline``` code", "[ ]"])(
-    "counts %s as text",
-    (text) => {
-      assert.deepStrictEqual(goal(withGoal("# Goal", text)), found(text))
-    }
-  )
+  it.each([
+    "- [ ] Export.",
+    "-5 degrees",
+    "1.5 times faster",
+    "```inline``` code",
+    "[ ]",
+    "--- draft",
+    "[one]: see the appendix"
+  ])("counts %s as text", (text) => {
+    assert.deepStrictEqual(goal(withGoal("# Goal", text)), found(text))
+  })
 
   it("counts a line of markers inside a code block, where it is code", () => {
     assert.deepStrictEqual(goal(withGoal("# Goal", "```", "-", "```")), found("-"))
+  })
+
+  it("counts a rule and a link definition inside a code block, where they are code", () => {
+    assert.deepStrictEqual(goal(withGoal("# Goal", "```", "---", "[a]: /b", "```")), found("---", "[a]: /b"))
   })
 
   it("counts a code block that holds only a comment", () => {
