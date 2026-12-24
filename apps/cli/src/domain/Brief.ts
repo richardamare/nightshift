@@ -18,7 +18,7 @@ const sections = [...requiredSections, "Owner said", "Read first", "Limits", "Re
 
 type Section = (typeof sections)[number]
 
-type RequiredSection = (typeof requiredSections)[number]
+const RequiredSection = Schema.Literals(requiredSections)
 
 /** A brief that was accepted. `accept` makes one, and so does reading one that was stored. */
 export const Brief = Text.Text.pipe(Schema.brand("Brief"))
@@ -27,8 +27,8 @@ export type Brief = typeof Brief.Type
 
 /** What keeps a required section from counting. */
 export const SectionProblem = Schema.TaggedUnion({
-  SectionMissing: { section: Schema.Literals(requiredSections) },
-  SectionEmpty: { section: Schema.Literals(requiredSections) }
+  SectionMissing: { section: RequiredSection },
+  SectionEmpty: { section: RequiredSection }
 })
 
 export type SectionProblem = typeof SectionProblem.Type
@@ -88,7 +88,10 @@ const linesUnder = (tokens: ReadonlyArray<Marked.Token>, section: Section): Opti
 /** A byte order mark would hide a heading on the first line, so the search skips one. */
 const blocks = (text: Text.Text): ReadonlyArray<Marked.Token> => Marked.lexer(text.replace(/^\uFEFF/, ""))
 
-const problemWith = (tokens: ReadonlyArray<Marked.Token>, section: RequiredSection): Option.Option<SectionProblem> =>
+const problemWith = (
+  tokens: ReadonlyArray<Marked.Token>,
+  section: typeof RequiredSection.Type
+): Option.Option<SectionProblem> =>
   Option.match(linesUnder(tokens, section), {
     onNone: () => Option.some(SectionProblem.cases.SectionMissing.make({ section })),
     onSome: (lines) =>
