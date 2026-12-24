@@ -1,6 +1,9 @@
 {
   "name": "nightshift",
   "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
   "type": "module",
   "scripts": {
     "prepare": "lefthook install",
