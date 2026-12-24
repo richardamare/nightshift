@@ -23,12 +23,12 @@ In `apps/cli`:
 - Schemas come from one module, `@/lib/Schema.ts`, which is Effect's `Schema` with ours: `Schema.Struct({ brief: Schema.Text })`.
 - Each folder of `src` has one job and imports what that job needs. `.oxlintrc.json` enforces it, so `import * as Drizzle from "drizzle-orm"` fails outside `src/store`.
 
-  | Folder            | For                             | May import                                                                                       |
-  | ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-  | `lib`             | helpers that know no Nightshift | plain data of `effect`, and `lib`; only `Schema.ts` `effect/Schema`, only `Markdown.ts` `marked` |
-  | `domain`          | the types and their rules       | plain data of `effect`, `lib` and `domain`                                                       |
-  | `store`           | the database                    | anything but `effect/Schema`, `marked` and the root `effect`                                     |
-  | the rest of `src` | the API, the server, commands   | what `store` may, without Drizzle and SQL                                                        |
+  | Folder            | For                               | May import                                                                                       |
+  | ----------------- | --------------------------------- | ------------------------------------------------------------------------------------------------ |
+  | `lib`             | helpers that know no Nightshift   | plain data of `effect`, and `lib`; only `Schema.ts` `effect/Schema`, only `Markdown.ts` `marked` |
+  | `domain`          | the types and their rules         | plain data of `effect`, `lib` and `domain`                                                       |
+  | `store`           | the database                      | anything but `effect/Schema`, `marked` and the root `effect`                                     |
+  | the rest of `src` | the API, server, client, commands | what `store` may, without Drizzle and SQL                                                        |
 
 - A name does not repeat its module, and the type a file is about has the file's name: `Run.Run`, `Run.Id`, not `Run.RunId`.
 - A structure of the domain is a `Schema.TaggedStruct`, made with its `.make`: `Run.Created.make({ runId, at, brief })`.

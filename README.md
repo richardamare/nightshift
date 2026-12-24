@@ -2,7 +2,7 @@
 
 Nightshift is a server that runs long AI coding work from a plan to a merged pull request. You agree on the plan and answer the questions that need a person. The server keeps the work moving between those moments, across several projects and computers, and nothing is lost when an agent, a laptop, or the server itself stops.
 
-**Status: early.** The repository holds the design, the checks and a `nightshift` program. `bun run nightshift serve` starts a server that keeps briefs and messages and answers over HTTP on your own computer. No command sends them yet, and nothing else described here runs.
+**Status: early.** The repository holds the design, the checks and a `nightshift` program. `bun run nightshift serve` starts a server that keeps briefs and messages and answers over HTTP on your own computer, and `bun run nightshift run` sends them to it and reads them back. Nothing else described here runs.
 
 ## How work moves
 
