@@ -62,7 +62,7 @@ One application, `apps/cli`, is both the server and the commands. It keeps the b
 
 ### Storage
 
-There is one table, `events`, in SQLite. A run is the row of its creation and the rows of its messages. A `runs` table comes with the first state that changes. The table holds what happened to a run and when, not yet who did it or why. It refuses an `UPDATE` and a `DELETE`.
+Runs and messages are in one table of SQLite, `events`. A run is the row of its creation and the rows of its messages. A `runs` table comes with the first state that changes. The table holds what happened to a run and when, not yet who did it or why. It refuses an `UPDATE` and a `DELETE`.
 
 - A save is one transaction, and the server answers after its commit.
 - The database is opened with `synchronous = FULL` and `fullfsync`, which ask SQLite to have a commit on the disk before it ends. This is configured and read back, not tested with a real power loss.
