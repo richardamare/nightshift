@@ -17,6 +17,23 @@ Write TypeScript the Effect way, with Effect's own modules wherever one fits: `S
 
 Import every module as a namespace, `import * as Option from "effect/Option"` and `import * as Writes from "./Writes.ts"`, so each use names where it comes from. The one exception is `@effect/vitest`, whose `describe`, `it`, `assert` and `layer` are imported by name.
 
+In `apps/cli`:
+
+- A file of `src` is imported as `@/folder/File.ts`, from `src` and from the tests: `import * as Run from "@/domain/Run.ts"`. Tests import each other by relative paths.
+- Schemas come from one module, `@/lib/Schema.ts`, which is Effect's `Schema` with ours: `Schema.Struct({ brief: Schema.Text })`.
+- Each folder of `src` has one job and imports what that job needs. `.oxlintrc.json` enforces it, so `import * as Drizzle from "drizzle-orm"` fails outside `src/store`.
+
+  | Folder            | For                             | May import                                                                                       |
+  | ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
+  | `lib`             | helpers that know no Nightshift | plain data of `effect`, and `lib`; only `Schema.ts` `effect/Schema`, only `Markdown.ts` `marked` |
+  | `domain`          | the types and their rules       | plain data of `effect`, `lib` and `domain`                                                       |
+  | `store`           | the database                    | anything but `effect/Schema`, `marked` and the root `effect`                                     |
+  | the rest of `src` | the API, the server, commands   | what `store` may, without Drizzle and SQL                                                        |
+
+- A name does not repeat its module, and the type a file is about has the file's name: `Run.Run`, `Run.Id`, not `Run.RunId`.
+- A structure of the domain is a `Schema.TaggedStruct`, made with its `.make`: `Run.Created.make({ runId, at, brief })`.
+- An error that a person can meet says its sentence in its class, as `get sentence(): string`, and its `message` stays empty, because an exporter of traces sends the message: `Run.NotFound` says `There is no run abc.`
+
 Bun runs everything: `bun install`, `bun run <script>` and `bun run <tool>`. Tests run with `bun run test`, which is Vitest on Bun; `bun test` cannot load `@effect/vitest`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
 
 ## Language
