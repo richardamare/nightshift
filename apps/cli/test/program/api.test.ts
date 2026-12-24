@@ -133,7 +133,8 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
 
       assert.include((yield* get("/runs/1")).body, '"messages":[]')
       assert.notInclude((yield* get("/runs")).body, '"id":2')
-      assert.strictEqual((yield* stop()).stderr, "")
+      const { stdout, stderr } = yield* stop()
+      assert.deepStrictEqual({ stdout, stderr }, { stdout: "", stderr: "" })
     })
   )
 
@@ -155,17 +156,25 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
         `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'MessageAdded', '${marker}', '${marker}')`
       )
       assert.deepStrictEqual(yield* get("/runs/1"), failed)
+      yield* DatabaseFile.query(
+        database,
+        `INSERT INTO events (run_id, kind, text, at) VALUES (2, 'RunCreated', '${marker}', '${marker}')`
+      )
+      assert.deepStrictEqual(yield* get("/runs"), failed)
 
-      const lines = (yield* stop()).stderr.trimEnd().split("\n")
+      const { stdout, stderr } = yield* stop()
+      assert.strictEqual(stdout, "")
+      const lines = stderr.trimEnd().split("\n")
       assert.deepStrictEqual(
         lines.map((line) => line.slice(line.indexOf("level="), line.indexOf(" fiber="))),
-        ["level=ERROR", "level=ERROR", "level=ERROR"]
+        ["level=ERROR", "level=ERROR", "level=ERROR", "level=ERROR"]
       )
       assert.deepStrictEqual(
         lines.map((line) => line.slice(line.indexOf("message="))),
         [
           'message="The store failed." reason="stopped by the test"',
           'message="The store failed." reason="stopped by the test"',
+          'message="The store failed." reason="a stored row is not an event"',
           'message="The store failed." reason="a stored row is not an event"'
         ]
       )

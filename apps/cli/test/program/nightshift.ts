@@ -7,6 +7,7 @@ import * as Fiber from "effect/Fiber"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
 import * as ChildProcess from "effect/process/ChildProcess"
+import * as Sink from "effect/Sink"
 import * as Stream from "effect/Stream"
 import * as Net from "node:net"
 
@@ -40,8 +41,8 @@ export const settings = Effect.gen(function* () {
 
 /**
  * Starts a server and waits for the two lines that say where it listens. `stop` sends it a signal, as Ctrl-C does with
- * `SIGINT`, and gives how it ended and all it wrote to standard error. A server that was not stopped is killed when the
- * test ends, whether the test passed or not.
+ * `SIGINT`, and gives how it ended, what it wrote to standard output after those two lines and all it wrote to standard
+ * error. A server that was not stopped is killed when the test ends, whether the test passed or not.
  */
 export const start = (options: {
   readonly env: Record<string, string | undefined>
@@ -57,13 +58,22 @@ export const start = (options: {
       forceKillAfter: "3 seconds"
     })
     const errors = yield* child.stderr.pipe(Stream.decodeText, Stream.mkString, Effect.forkScoped)
-    const printed = yield* child.stdout.pipe(Stream.decodeText, Stream.splitLines, Stream.take(2), Stream.runCollect)
+    const [printed, further] = yield* child.stdout.pipe(
+      Stream.decodeText,
+      Stream.splitLines,
+      Stream.peel(Sink.take<string>(2))
+    )
+    const rest = yield* further.pipe(
+      Stream.map((line) => `${line}\n`),
+      Stream.mkString,
+      Effect.forkScoped
+    )
     if (printed.length < 2) return yield* Effect.die(new Error(`did not start: ${yield* Fiber.join(errors)}`))
     const stop = (signal: "SIGINT" | "SIGTERM" = "SIGTERM") =>
       Effect.gen(function* () {
         yield* child.kill({ killSignal: signal, forceKillAfter: "3 seconds" })
         const exitCode = yield* child.exitCode
-        return { exitCode, stderr: yield* Fiber.join(errors) }
+        return { exitCode, stdout: yield* Fiber.join(rest), stderr: yield* Fiber.join(errors) }
       })
     return { printed, stop }
   })

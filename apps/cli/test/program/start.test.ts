@@ -130,7 +130,7 @@ layer(BunServices.layer)("starting the server", (it) => {
       const { env } = yield* Nightshift.settings
       const server = yield* Nightshift.start({ env })
 
-      assert.deepStrictEqual(yield* server.stop("SIGINT"), { exitCode: 130, stderr: "" })
+      assert.deepStrictEqual(yield* server.stop("SIGINT"), { exitCode: 130, stdout: "", stderr: "" })
     })
   )
 
