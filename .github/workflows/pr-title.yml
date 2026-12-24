@@ -1,0 +1,52 @@
+name: pr-title
+
+# The squash commit takes its subject from the PR title, so the title is checked against the same commitlint config
+# as local commits.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  # The ruleset requires this job by name, so renaming it means changing scripts/setup-github.py in the same PR.
+  commitlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/bun-install
+      # Dependabot capitalises "Bump" with no setting to stop it. A GITHUB_TOKEN edit starts no new run,
+      # so this run lints the corrected title.
+      - env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title=$TITLE
+          if [ "$AUTHOR" = "dependabot[bot]" ]; then
+            title=$(sed -E 's/^([a-z]+(\([^)]*\))?: )Bump /\1bump /' <<<"$TITLE")
+            if [ "$title" != "$TITLE" ]; then gh pr edit "$PR_URL" --title "$title"; fi
+          fi
+          printf '%s\n' "$title" | bun x commitlint
+      # The commits are checked too, so a co-author trailer on one cannot reach the squash commit.
+      - name: no agent attribution
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          pattern='^[[:space:]]*co-authored-by:.*(claude|anthropic)|generated with \[claude code\]'
+          status=0
+          if grep -iE "$pattern" <<<"$BODY"; then
+            echo "::error::The PR body carries agent attribution. Remove those lines with gh pr edit --body."
+            status=1
+          fi
+          commits=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/commits" --jq '.[] | .sha[:8] + " " + .commit.message')
+          if grep -iE "$pattern" <<<"$commits"; then
+            echo "::error::A commit carries agent attribution. Reword it and force-push the branch."
+            status=1
+          fi
+          exit $status

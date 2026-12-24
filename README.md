@@ -16,14 +16,18 @@ A team shares one set of workflows and rules. Each project uses an exact version
 
 ## Documents
 
-| Read | To find out |
-|---|---|
-| [Product](docs/PRODUCT.md) | who it is for, what changes in a working day, what is in the first version, and what is undecided |
-| [Design](docs/DESIGN.md) | the parts, states, configuration, browser proof, and build order |
-| [Security](docs/SECURITY.md) | what the server enforces, what is only an instruction to an agent, and the known gaps |
+| Read                         | To find out                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| [Product](docs/PRODUCT.md)   | who it is for, what changes in a working day, what is in the first version, and what is undecided |
+| [Design](docs/DESIGN.md)     | the parts, states, configuration, browser proof, and build order                                  |
+| [Security](docs/SECURITY.md) | what the server enforces, what is only an instruction to an agent, and the known gaps             |
 
 The documents mark each statement that matters as one of these:
 
 - **Decided**: the owner of the project said so.
 - **Proposed**: the current plan, open to change.
 - **Unchecked**: an assumption that nobody has tried yet.
+
+## Work on it
+
+Install [Bun](https://bun.sh), then run `bun install` once. It also sets up the Git hooks. `bun run check` runs the same checks as CI. [AGENTS.md](AGENTS.md) holds the rules for changes.

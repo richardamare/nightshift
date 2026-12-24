@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+*.log
+*.tsbuildinfo
+*.db
+*.db-shm
+*.db-wal
+.env*
+.devbox/
+.private/
+.playwright-mcp/
+.DS_Store
+.metadata_never_index
+.claude/settings.local.json
