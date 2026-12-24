@@ -5,7 +5,9 @@ import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
 import * as Net from "node:net"
 import * as Os from "node:os"
+import * as Database from "@/store/Database.ts"
 import * as Repository from "../../../../lint/repository.ts"
+import * as DatabaseFile from "../store/databaseFile.ts"
 import * as Nightshift from "./nightshift.ts"
 
 /** Runs `serve` where it cannot start and checks that it says why in one line. */
@@ -228,6 +230,20 @@ layer(BunServices.layer)("starting the server", (it) => {
 
       yield* cannotStart({ ...env, NIGHTSHIFT_HOME: home }, notOpened("unable to open database file"))
     })
+  )
+
+  it.effect(
+    "refuses to start while another program keeps the write lock of the database",
+    () =>
+      Effect.gen(function* () {
+        const { home, env } = yield* Nightshift.settings
+        // A server that ran before has left the database with all its migrations.
+        yield* (yield* Nightshift.start({ env })).stop()
+
+        // The lock is given up only after the start has ended.
+        yield* DatabaseFile.locked(yield* Database.fileIn(home), cannotStart(env, notOpened("database is locked")))
+      }),
+    Nightshift.manyPrograms
   )
 
   it.effect("says that a file full of rubbish is no database", () =>
