@@ -17,6 +17,8 @@ Write TypeScript the Effect way, with Effect's own modules wherever one fits: `S
 
 Import every module as a namespace, `import * as Option from "effect/Option"` and `import * as Writes from "./Writes.ts"`, so each use names where it comes from. The one exception is `@effect/vitest`, whose `describe`, `it`, `assert` and `layer` are imported by name.
 
+Bun runs everything: `bun install`, `bun run <script>`, `bun run <tool>` and `bun test`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
+
 ## Language
 
 Code, docs and commits are English and use the terms in the "Words and states" table of [Design](docs/DESIGN.md#words-and-states). Add a term there when you introduce a new one.
@@ -34,5 +36,5 @@ A sentence in the docs is **Decided** only after the owner said so. Mark your ow
 - Write every PR body from `.github/PULL_REQUEST_TEMPLATE.md`: keep each heading, fill every section by its guidance comment, then delete the comments. `gh pr create --body` skips the template that GitHub's web form applies, so a body written from memory drops it, and the body becomes the squash commit's message, so a comment left in it lands in `git log`.
 - Tick every checkbox in the PR body before the merge. A check you cannot run until after the merge goes in a PR comment instead: the squash commit freezes the body in `git log`, so a `- [ ]` left there stays unticked forever, while a comment can still be edited.
 - Keep your PR comments current. When a check passes or its result changes, edit the comment that holds it (`gh pr comment --edit-last`, or `gh api --method PATCH repos/{owner}/{repo}/issues/comments/<id>`) rather than posting a new one under it, so the reader does not meet the stale state first.
-- `scripts/setup-github.py` defines the repository's settings, labels and ruleset. Change a setting in the script and rerun it, so the script keeps matching the live repository.
+- `scripts/setup-github.ts` defines the repository's settings, labels and ruleset. Change a setting in the script and rerun `bun run setup:github`, so the script keeps matching the live repository.
 - Issues are off in this repository. Bring findings to the owner in chat or in a PR comment.

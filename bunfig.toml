@@ -1,2 +1,6 @@
 [install]
 linker = "isolated"
+
+# Tools whose bin asks for Node, such as commitlint and oxlint, run on Bun too.
+[run]
+bun = true

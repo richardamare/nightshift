@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The ruleset requires this job by name, so renaming it means changing scripts/setup-github.py in the same PR.
+  # The ruleset requires this job by name, so renaming it means changing scripts/setup-github.ts in the same PR.
   check:
     runs-on: ubuntu-latest
     steps:
