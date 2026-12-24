@@ -34,6 +34,6 @@
       }
     ]
   },
-  "include": ["*.ts", "scripts", ".claude/hooks", "apps/*/src", "apps/*/test", "lint"],
+  "include": ["*.ts", "scripts", ".claude/hooks", "apps/*/*.ts", "apps/*/src", "apps/*/test", "lint"],
   "exclude": ["lint/fixtures"]
 }
