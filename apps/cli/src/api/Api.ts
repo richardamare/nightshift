@@ -20,7 +20,7 @@ export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly bran
   { httpApiStatus: 500 }
 ) {
   override get message(): Sentence.Sentence {
-    return "The server could not read or write its database. Its log says why."
+    return `The server could not read or write its database, so look at what "nightshift serve" printed.`
   }
 }
 
