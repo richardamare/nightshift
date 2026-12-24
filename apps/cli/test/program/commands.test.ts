@@ -6,8 +6,6 @@ import type * as Net from "node:net"
 import * as Client from "@/client/Client.ts"
 import * as Nightshift from "./nightshift.ts"
 
-const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
-
 const noSection = (section: string) =>
   `The brief has no "${section}" section. Put "# ${section}" alone on its own line, with the text under it.`
 
@@ -58,7 +56,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
         // A byte order mark, Windows line endings, accents, a code block and no final newline.
         const first = "\uFEFF# Goal\r\nPřehled účtů 🧾\r\n\r\n```\r\n  code\r\n```\r\n# Done when\r\nno final newline"
         // Longer than a pipe holds, so all of it has to be written before the program ends.
-        const second = `${brief}\n\n${"x".repeat(1_000_000)}\n`
+        const second = `${Nightshift.brief}\n\n${"x".repeat(1_000_000)}\n`
         // U+FFFD that stands in a file or in standard input is a character like any other.
         const fromFile = "\uFEFFfrom a file\r\nwith \uFFFD and no final newline"
         const fromInput = "  from standard input \uFFFD\n"
@@ -152,10 +150,10 @@ layer(BunServices.layer)("nightshift run", (it) => {
         const { env, run, fails } = yield* serving
         const { folder, write } = yield* Nightshift.files
         assert.deepStrictEqual(
-          yield* run(["run", "create", yield* write("brief.md", brief)]),
+          yield* run(["run", "create", yield* write("brief.md", Nightshift.brief)]),
           Nightshift.printed("1\n")
         )
-        const latin = yield* write("latin.md", new Uint8Array([...Nightshift.bytes(brief), 0xe8]))
+        const latin = yield* write("latin.md", new Uint8Array([...Nightshift.bytes(Nightshift.brief), 0xe8]))
         const spaces = yield* write("spaces.txt", " \n")
         const missing = `${folder}/missing.md`
 
@@ -194,7 +192,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
         }
         yield* fails(["run", "message", "1"], oneOfTwo)
         yield* fails(["run", "message", "1", "text", "--file", spaces], oneOfTwo)
-        assert.deepStrictEqual(yield* run(["run", "show", "1"]), Nightshift.printed(brief))
+        assert.deepStrictEqual(yield* run(["run", "show", "1"]), Nightshift.printed(Nightshift.brief))
       }),
     Nightshift.manyPrograms
   )
@@ -221,7 +219,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
       Effect.gen(function* () {
         const { env } = yield* Nightshift.settings
         const { write } = yield* Nightshift.files
-        const create = ["run", "create", yield* write("brief.md", brief)]
+        const create = ["run", "create", yield* write("brief.md", Nightshift.brief)]
         const on = (port: number) => ({ ...env, NIGHTSHIFT_PORT: String(port) })
         yield* Nightshift.fails(on(80), create, "NIGHTSHIFT_PORT must be a whole number from 1024 to 65535.")
         for (const args of [create, ["run", "message", "1", "x"], ["run", "show", "1"], ["run", "list"]]) {
@@ -257,7 +255,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
           NO_PROXY: undefined,
           no_proxy: undefined
         }
-        const file = yield* write("brief.md", brief)
+        const file = yield* write("brief.md", Nightshift.brief)
 
         assert.deepStrictEqual(yield* Nightshift.run(proxied, ["run", "create", file]), Nightshift.printed("1\n"))
         assert.deepStrictEqual(

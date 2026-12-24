@@ -1,7 +1,7 @@
 /**
- * The real program for a test: a port and a folder of its own, files to send, a command that is run, alone or in a shell,
- * what it prints, a server that is stopped with the test, a client that sends a request exactly as it is written, and
- * something else that listens on a port.
+ * The real program for a test: a port and a folder of its own, a brief and files to send, a command that is run, alone or
+ * in a shell, what it prints, a server that is stopped with the test, a client that sends a request exactly as it is
+ * written, and something else that listens on a port.
  */
 import { assert } from "@effect/vitest"
 import * as Effect from "effect/Effect"
@@ -35,6 +35,9 @@ export const newFolder = Effect.gen(function* () {
 })
 
 export const bytes = (text: string) => new TextEncoder().encode(text)
+
+/** A brief that is accepted, for a test to which its text does not matter. */
+export const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
 
 /** A folder for the files of a test, and a way to write one into it. */
 export const files = Effect.gen(function* () {

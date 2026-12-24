@@ -21,8 +21,6 @@ const pair = Effect.gen(function* () {
   }
 })
 
-const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
-
 /** How many runs are made, and then how many messages are added to the first one. */
 const saves = Array.range(1, 40)
 
@@ -73,7 +71,7 @@ layer(BunServices.layer)("two servers on one data folder", (it) => {
             }
           )
 
-        const created = yield* atOnce(saves.map(() => Nightshift.posting("/runs", { brief })))
+        const created = yield* atOnce(saves.map(() => Nightshift.posting("/runs", { brief: Nightshift.brief })))
         assert.sameDeepMembers(
           created,
           saves.map((id) => ({ status: 201, body: `{"id":${id}}` }))

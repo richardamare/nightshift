@@ -22,7 +22,7 @@ const serving = Effect.gen(function* () {
   const server = yield* start
   const run = (args: ReadonlyArray<string>) => Nightshift.run(env, args)
   assert.deepStrictEqual(yield* run(["run", "create", yield* write("brief.md", brief)]), Nightshift.printed("1\n"))
-  return { server, start, run, file: yield* Database.fileIn(home) }
+  return { env, server, start, run, file: yield* Database.fileIn(home) }
 })
 
 layer(BunServices.layer)("a server that is killed", (it) => {
@@ -77,12 +77,14 @@ layer(BunServices.layer)("a server that is killed", (it) => {
     "saves nothing, and says so, when its database stays locked longer than it waits",
     () =>
       Effect.gen(function* () {
-        const { run, file } = yield* serving
+        const { env, run, file } = yield* serving
 
         // The lock is given up only after the command has ended.
-        const refused = yield* DatabaseFile.locked(file, run(["run", "message", "1", "too long"]))
+        yield* DatabaseFile.locked(
+          file,
+          Nightshift.fails(env, ["run", "message", "1", "too long"], new Api.StoreFailed().message)
+        )
 
-        assert.deepStrictEqual(refused, { exitCode: 1, stdout: "", stderr: `${new Api.StoreFailed().message}\n` })
         assert.deepStrictEqual(yield* run(["run", "show", "1"]), Nightshift.printed(brief))
       }),
     Nightshift.manyPrograms
