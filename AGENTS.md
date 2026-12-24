@@ -1,6 +1,6 @@
 # Nightshift
 
-Nightshift is a server that runs long AI coding work. The repository holds only the design so far. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
+Nightshift is a server that runs long AI coding work. The repository holds the design, the checks and the start of the command-line program in `apps/cli`. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
 
 ## Changing code
 
@@ -17,7 +17,7 @@ Write TypeScript the Effect way, with Effect's own modules wherever one fits: `S
 
 Import every module as a namespace, `import * as Option from "effect/Option"` and `import * as Writes from "./Writes.ts"`, so each use names where it comes from. The one exception is `@effect/vitest`, whose `describe`, `it`, `assert` and `layer` are imported by name.
 
-Bun runs everything: `bun install`, `bun run <script>`, `bun run <tool>` and `bun test`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
+Bun runs everything: `bun install`, `bun run <script>` and `bun run <tool>`. Tests run with `bun run test`, which is Vitest on Bun; `bun test` cannot load `@effect/vitest`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
 
 ## Language
 
