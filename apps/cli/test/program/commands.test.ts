@@ -47,14 +47,18 @@ const files = Effect.gen(function* () {
   return { folder, write }
 })
 
-/** A server of the test's own, and the commands that are sent to it. */
+/**
+ * A server of the test's own, and the commands that are sent to it. The data folder of the commands cannot be made, so
+ * a command that opened the database would fail.
+ */
 const serving = Effect.gen(function* () {
   const { env } = yield* Nightshift.settings
   yield* Nightshift.start({ env })
-  const run = (args: ReadonlyArray<string>, input?: Uint8Array) => Nightshift.run(env, args, input)
+  const sending = { ...env, NIGHTSHIFT_HOME: "/dev/null/data" }
+  const run = (args: ReadonlyArray<string>, input?: Uint8Array) => Nightshift.run(sending, args, input)
   const fails = (args: ReadonlyArray<string>, sentence: string, input?: Uint8Array) =>
-    Nightshift.fails(env, args, sentence, input)
-  return { env, run, fails }
+    Nightshift.fails(sending, args, sentence, input)
+  return { env: sending, run, fails }
 })
 
 /** The times that stand in an output, each written as the server writes a time. */
@@ -168,6 +172,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
         const { write } = yield* files
         const create = ["run", "create", yield* write("brief.md", brief)]
         const on = (port: number) => ({ ...env, NIGHTSHIFT_PORT: String(port) })
+        yield* Nightshift.fails(on(80), create, "NIGHTSHIFT_PORT must be a whole number from 1024 to 65535.")
         for (const args of [create, ["run", "message", "1", "x"], ["run", "show", "1"], ["run", "list"]]) {
           yield* Nightshift.fails(env, args, new Client.NoServer().message)
         }

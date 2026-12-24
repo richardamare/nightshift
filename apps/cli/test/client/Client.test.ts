@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as TestClock from "effect/testing/TestClock"
 import type * as Net from "node:net"
+import * as Api from "@/api/Api.ts"
 import * as Client from "@/client/Client.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
@@ -84,6 +85,16 @@ layer(BunServices.layer)("a request that fails on the way", (it) => {
         unsaved("nightshift run list")
       ])
       assert.deepStrictEqual(yield* asking(yield* Nightshift.listening(cut("200 OK")), [show, list]), [unread, unread])
+    })
+  )
+
+  it.effect("passes on what the server says of its database", () =>
+    Effect.gen(function* () {
+      const failed = answer("500 Internal Server Error", "application/json", `{"_tag":"StoreFailed"}`)
+      const port = yield* Nightshift.listening((socket) => socket.end(failed))
+      const said = new Api.StoreFailed().message
+
+      assert.deepStrictEqual(yield* asking(port), [said, said, said, said])
     })
   )
 
