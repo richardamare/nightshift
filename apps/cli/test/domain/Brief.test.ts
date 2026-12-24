@@ -113,7 +113,13 @@ describe("the sections of a brief", () => {
     ["HTML comments", lines("# Goal", "<!-- to be written -->", "", "<!--", "later", "-->")],
     ["the shortest HTML comments", lines("# Goal", "<!--> <!--->")],
     ["a comment that is never closed", lines(doneWhen, "# Goal", "<!-- to be written")],
-    ["a line underlined with dashes, which is a sub-heading", lines("# Goal", "Export invoices.", "---")]
+    ["a line underlined with dashes, which is a sub-heading", lines("# Goal", "Export invoices.", "---")],
+    ["a list item with only a comment", lines("# Goal", "- <!-- what -->")],
+    ["a quote with only a comment", lines("# Goal", "> <!-- todo -->")],
+    ["list and quote markers alone", lines("# Goal", "-", "+", "*", "", ">", "", "1.", "2)", "", "> - > <!-- a -->")],
+    ["a task box with only a comment", lines("# Goal", "- [ ] <!-- what -->", "- [x]")],
+    ["an empty code block", lines("# Goal", "```sh", "```", "~~~", "~~~")],
+    ["an empty code block in a list and in a quote", lines("# Goal", "- ```", "  ```", "", "> ~~~", "> ~~~")]
   ])("calls a section with %s empty", (_, part) => {
     assert.deepStrictEqual(problems(withGoal(part)), goalEmpty)
     assert.deepStrictEqual(goal(withGoal(part)), Option.none())
@@ -132,6 +138,26 @@ describe("the sections of a brief", () => {
       goal(withGoal("# Goal", "Remove `<!-- draft -->` markers.")),
       line("Remove `<!-- draft -->` markers.")
     )
+  })
+
+  it.each([
+    ["an unfilled list item", lines("- <!-- what -->", "- Export invoices."), "- Export invoices."],
+    ["a code fence", lines("```sh", "bun run export", "```"), "bun run export"],
+    ["a code fence in a quote", lines("> ```sh", "> bun run export", "> ```"), "> bun run export"],
+    ["a code fence in a list", lines("- ~~~", "  bun run export", "  ~~~"), "bun run export"]
+  ])("does not take %s for the goal", (_, part, first) => {
+    assert.deepStrictEqual(goal(withGoal("# Goal", part)), line(first))
+  })
+
+  it.each(["- [ ] Export.", "-5 degrees", "1.5 times faster", "```inline``` code", "[ ]"])(
+    "counts %s as text",
+    (text) => {
+      assert.deepStrictEqual(goal(withGoal("# Goal", text)), line(text))
+    }
+  )
+
+  it("counts a line of markers inside a code block, where it is code", () => {
+    assert.deepStrictEqual(goal(withGoal("# Goal", "```", "-", "```")), line("-"))
   })
 
   it("counts a code block that holds only a comment", () => {

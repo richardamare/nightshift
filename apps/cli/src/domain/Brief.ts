@@ -55,18 +55,29 @@ const commentOrCodeSpan = /(`+)[\s\S]*?\1|<!--(?:-?>|[\s\S]*?-->)/g
 /** A comment that is never closed hides the rest of its HTML block. */
 const unclosedComment = /<!--[\s\S]*$/
 
-/** The lines of a block that say something. Blank lines, sub-headings and HTML comments say nothing. */
+/** The markers that open list items and quotes, however they are nested. A task box belongs to its list item. */
+const markers = /^(?:(?:>|(?:[-+*]|\d{1,9}[.)])(?=\s|$)(?:\s+\[[ xX]\](?=\s|$))?)\s*)*/
+
+/** A line that opens or closes a fenced code block. */
+const codeFence = /^(?:`{3,}[^`]*|~{3,}.*)$/
+
+const saysSomething = (line: string): boolean => {
+  const rest = line.replace(markers, "")
+  return rest !== "" && !codeFence.test(rest)
+}
+
+const trimmedLines = (text: string): ReadonlyArray<string> => text.split("\n").map((line) => line.trim())
+
+/**
+ * The lines of a block that say something. Blank lines, sub-headings, HTML comments, code fences and list or quote
+ * markers with nothing after them say nothing. Inside a code block every other line is code, markers included.
+ */
 const textLines = (token: Marked.Token): ReadonlyArray<string> => {
   if (token.type === "space" || token.type === "heading") return []
-  const uncommented =
-    token.type === "code"
-      ? token.raw
-      : token.raw.replace(commentOrCodeSpan, (match) => (match.startsWith("<!--") ? "" : match))
+  if (token.type === "code") return trimmedLines(token.text).filter((line) => line !== "")
+  const uncommented = token.raw.replace(commentOrCodeSpan, (match) => (match.startsWith("<!--") ? "" : match))
   const visible = token.type === "html" ? uncommented.replace(unclosedComment, "") : uncommented
-  return visible
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "")
+  return trimmedLines(visible).filter(saysSomething)
 }
 
 const endsSection = (token: Marked.Token, depth: number): boolean =>
