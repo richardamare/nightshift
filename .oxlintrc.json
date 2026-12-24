@@ -42,6 +42,13 @@
   },
   "overrides": [
     {
+      // A file of src has one spelling, "@/folder/File.ts", so the imports of a folder can be restricted by it.
+      "files": ["apps/cli/**"],
+      "rules": {
+        "nightshift/source-path": "error"
+      }
+    },
+    {
       // Their tools load a default export: Vitest and commitlint from a config file, oxlint from its plugin.
       "files": ["**/*.config.ts", "lint/plugin.ts"],
       "rules": {
