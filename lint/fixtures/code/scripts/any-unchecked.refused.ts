@@ -1,3 +1,3 @@
-// expect-next-line: typescript(ban-ts-comment)
+// expect-next-line: directive, typescript(ban-ts-comment)
 // @ts-nocheck
 export const unchecked: string = 1
