@@ -8,11 +8,29 @@ import * as Stream from "effect/Stream"
 
 class GitFailed extends Data.TaggedError("GitFailed")<{ readonly message: string }> {}
 
-/** Runs a program in a folder and collects what it prints and how it ends. */
+/**
+ * Git exports these to a hook and to a `git rebase -x` command. With them, Git in another folder works on that
+ * repository instead of the folder's own, so `git init` in a temporary folder would rewrite its configuration.
+ */
+const withoutGitRepository = {
+  GIT_DIR: undefined,
+  GIT_WORK_TREE: undefined,
+  GIT_INDEX_FILE: undefined,
+  GIT_COMMON_DIR: undefined
+}
+
+/**
+ * Runs a program in a folder and collects what it prints and how it ends. Git in that program finds the repository from
+ * the folder.
+ */
 export const run = (folder: string, command: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const [program = "", ...args] = command
-    const child = yield* ChildProcess.make(program, args, { cwd: folder })
+    const child = yield* ChildProcess.make(program, args, {
+      cwd: folder,
+      env: withoutGitRepository,
+      extendEnv: true
+    })
     const [stdout, stderr, exitCode] = yield* Effect.all(
       [
         Stream.mkString(Stream.decodeText(child.stdout)),
