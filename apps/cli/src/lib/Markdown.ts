@@ -64,6 +64,11 @@ const proseLines = (token: Marked.Token): ReadonlyArray<string> => {
  * The lines of a block that say something. Blank lines, sub-headings, HTML comments, code fences, horizontal rules, link
  * definitions and list or quote markers with nothing after them say nothing. A code block at the top level is taken as
  * code: each of its lines that is not blank counts, comments, rules and markers included.
+ *
+ * A list or a quote is read line by line, each line by its own form and not as Markdown shows it. There the second line
+ * of a link definition counts, and a comment in code is removed unless the backticks around it pair as a code span. In
+ * those and in any other block that is not code, a line shaped like a rule or a definition says nothing, even where
+ * Markdown shows it.
  */
 const textLines = (token: Marked.Token): ReadonlyArray<string> =>
   Option.match(asCodeBlock(token), {
