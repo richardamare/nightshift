@@ -11,7 +11,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  # The ruleset requires this job by name, so renaming it means changing scripts/setup-github.py in the same PR.
+  # The ruleset requires this job by name, so renaming it means changing scripts/setup-github.ts in the same PR.
   commitlint:
     runs-on: ubuntu-latest
     steps:
@@ -30,7 +30,7 @@ jobs:
             title=$(sed -E 's/^([a-z]+(\([^)]*\))?: )Bump /\1bump /' <<<"$TITLE")
             if [ "$title" != "$TITLE" ]; then gh pr edit "$PR_URL" --title "$title"; fi
           fi
-          printf '%s\n' "$title" | bun x commitlint
+          printf '%s\n' "$title" | bun run commitlint
       # The commits are checked too, so a co-author trailer on one cannot reach the squash commit.
       - name: no agent attribution
         env:
