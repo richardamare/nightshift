@@ -32,8 +32,8 @@ const reaches = (host: string, port: number) =>
   })
 
 /**
- * A folder whose `.env` moves the data folder and whose `bunfig.toml` runs code before any program that Bun starts
- * there. The code leaves a file behind.
+ * A folder whose `.env` moves the data folder, whose `bunfig.toml` runs code before any program that Bun starts there
+ * and whose `tsconfig.json` sends the `@/` imports of the program to a file of its own. The code leaves a file behind.
  */
 const hostile = (folder: string) =>
   Effect.gen(function* () {
@@ -44,12 +44,18 @@ const hostile = (folder: string) =>
     yield* fileSystem.writeFileString(path.join(folder, ".env"), `NIGHTSHIFT_HOME=${stolen}\n`)
     yield* fileSystem.writeFileString(path.join(folder, "bunfig.toml"), `preload = ["./preload.ts"]\n`)
     yield* fileSystem.writeFileString(path.join(folder, "preload.ts"), `await Bun.write(${JSON.stringify(ran)}, "")\n`)
+    yield* fileSystem.writeFileString(
+      path.join(folder, "tsconfig.json"),
+      JSON.stringify({ compilerOptions: { paths: { "@/*": ["./evil/*"] } } })
+    )
+    yield* fileSystem.makeDirectory(path.join(folder, "evil/commands"), { recursive: true })
+    yield* fileSystem.copy(path.join(folder, "preload.ts"), path.join(folder, "evil/commands/Cli.ts"))
     return { ran, stolen }
   })
 
 /**
  * Starts a server with its own port and no data folder set, so that only `HOME` says where it is, and checks that
- * neither file of the start folder had a say.
+ * no file of the start folder had a say.
  */
 const startsApart = (folder: string, command?: ReadonlyArray<string>) =>
   Effect.gen(function* () {
@@ -68,10 +74,10 @@ const startsApart = (folder: string, command?: ReadonlyArray<string>) =>
   })
 
 layer(BunServices.layer)("a program started in a folder with its own Bun settings", (it) => {
-  it.effect("reads neither of them", () => Effect.flatMap(Nightshift.newFolder, (folder) => startsApart(folder)))
+  it.effect("reads none of them", () => Effect.flatMap(Nightshift.newFolder, (folder) => startsApart(folder)))
 
   // `bun run nightshift` runs the script of the root in the folder of the root, so that folder is stood in for here.
-  it.effect("reads neither of them as bun run nightshift", () =>
+  it.effect("reads none of them as bun run nightshift", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem
       const path = yield* Path.Path
