@@ -19,10 +19,8 @@ import * as Predicate from "effect/Predicate"
 import * as Schema from "@/lib/Schema.ts"
 import * as SqlError from "effect/sql/SqlError"
 import type * as Brief from "@/domain/Brief.ts"
-import * as Event from "@/domain/Event.ts"
 import type * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
-import * as RunId from "@/domain/RunId.ts"
 import * as Table from "@/store/schema.ts"
 import * as Utf8 from "@/lib/Utf8.ts"
 
@@ -62,14 +60,11 @@ export class Store extends Context.Service<
   Store,
   {
     /** A new run with this brief. Its id is one more than the highest so far, from 1. */
-    readonly create: (brief: Brief.Brief) => Effect.Effect<RunId.RunId, StoreFailed>
-    readonly addMessage: (
-      runId: RunId.RunId,
-      text: Message.MessageText
-    ) => Effect.Effect<void, RunId.RunNotFound | StoreFailed>
-    readonly show: (runId: RunId.RunId) => Effect.Effect<Run.Run, RunId.RunNotFound | StoreFailed>
+    readonly create: (brief: Brief.Brief) => Effect.Effect<Run.Id, StoreFailed>
+    readonly addMessage: (runId: Run.Id, text: Message.Text) => Effect.Effect<void, Run.NotFound | StoreFailed>
+    readonly show: (runId: Run.Id) => Effect.Effect<Run.Run, Run.NotFound | StoreFailed>
     /** Every run, the newest first. */
-    readonly list: Effect.Effect<ReadonlyArray<Run.RunSummary>, StoreFailed>
+    readonly list: Effect.Effect<ReadonlyArray<Run.Summary>, StoreFailed>
   }
 >()("nightshift/Store") {}
 
@@ -77,14 +72,14 @@ export class Store extends Context.Service<
 const written = ({ kind, runId, text, at }: typeof Table.events.$inferSelect) =>
   kind === "run_created" ? { kind, runId, at, brief: text } : { kind, runId, at, text }
 
-const encodeEvent = Schema.encodeEffect(Event.Event)
+const encodeEvent = Schema.encodeEffect(Run.Event)
 
-const decodeEvents = Schema.decodeUnknownEffect(Schema.Array(Event.Event))
+const decodeEvents = Schema.decodeUnknownEffect(Schema.Array(Run.Event))
 
-const decodeCreations = Schema.decodeUnknownEffect(Schema.Array(Event.RunCreated))
+const decodeCreations = Schema.decodeUnknownEffect(Schema.Array(Run.Created))
 
 /** The row of an event. An event holds only what its schema writes, so writing one cannot fail. */
-const rowOf = (event: Event.Event) =>
+const rowOf = (event: Run.Event) =>
   encodeEvent(event).pipe(
     Effect.orDie,
     Effect.map((fields) => ({
@@ -120,7 +115,7 @@ export const make = Effect.gen(function* () {
       db.transaction((tx) =>
         Effect.gen(function* () {
           const [highest] = yield* tx.select({ runId: Drizzle.max(Table.events.runId) }).from(Table.events)
-          const next = RunId.RunId.make((highest?.runId ?? 0) + 1)
+          const next = Run.Id.make((highest?.runId ?? 0) + 1)
           const at = yield* DateTime.now
           yield* tx.insert(Table.events).values(yield* rowOf({ kind: "run_created", runId: next, at, brief }))
           return next
@@ -131,7 +126,7 @@ export const make = Effect.gen(function* () {
     return runId
   })
 
-  const addMessage = Effect.fn("Store.addMessage")(function* (runId: RunId.RunId, text: Message.MessageText) {
+  const addMessage = Effect.fn("Store.addMessage")(function* (runId: Run.Id, text: Message.Text) {
     yield* Effect.annotateCurrentSpan({ runId, byteSize: Utf8.byteSize(text) })
     yield* database(
       db.transaction((tx) =>
@@ -149,12 +144,12 @@ export const make = Effect.gen(function* () {
     ).pipe(
       Effect.filterOrFail(
         (saved) => saved,
-        () => new RunId.RunNotFound()
+        () => new Run.NotFound()
       )
     )
   })
 
-  const show = Effect.fn("Store.show")(function* (runId: RunId.RunId) {
+  const show = Effect.fn("Store.show")(function* (runId: Run.Id) {
     yield* Effect.annotateCurrentSpan({ runId })
     const events = yield* database(
       db
@@ -169,7 +164,7 @@ export const make = Effect.gen(function* () {
         .orderBy(Table.events.seq)
         .pipe(Effect.flatMap((rows) => decodeEvents(rows.map(written))))
     )
-    const run = yield* Effect.mapError(Effect.fromOption(Run.fromEvents(events)), () => new RunId.RunNotFound())
+    const run = yield* Effect.mapError(Effect.fromOption(Run.fromEvents(events)), () => new Run.NotFound())
     yield* Effect.annotateCurrentSpan({ messageCount: run.messages.length })
     return run
   })

@@ -14,7 +14,7 @@ import * as Schema from "@/lib/Schema.ts"
 import * as Api from "@/api/Api.ts"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
-import * as RunId from "@/domain/RunId.ts"
+import * as Run from "@/domain/Run.ts"
 import * as Store from "@/store/Store.ts"
 import * as LocalOnly from "@/server/LocalOnly.ts"
 import * as Utf8 from "@/lib/Utf8.ts"
@@ -77,7 +77,7 @@ const handlers = HttpApiBuilder.group(Api.Api, "runs", (runs) =>
         return yield* store.list.pipe(Effect.catchTag("StoreFailed", storeFailed))
       }, unforeseen),
       show: Effect.fn("Server.show")(function* ({ params }) {
-        const id = yield* Effect.fromResult(RunId.parse(params.id))
+        const id = yield* Effect.fromResult(Run.parseId(params.id))
         yield* Effect.annotateCurrentSpan({ runId: id })
         const run = yield* store.show(id).pipe(Effect.catchTag("StoreFailed", storeFailed))
         yield* Effect.annotateCurrentSpan({ messageCount: run.messages.length })
@@ -85,7 +85,7 @@ const handlers = HttpApiBuilder.group(Api.Api, "runs", (runs) =>
       }, unforeseen),
       addMessage: Effect.fn("Server.addMessage")(function* ({ params, payload }) {
         yield* Effect.annotateCurrentSpan({ byteSize: Utf8.byteSize(payload.text) })
-        const id = yield* Effect.fromResult(RunId.parse(params.id))
+        const id = yield* Effect.fromResult(Run.parseId(params.id))
         yield* Effect.annotateCurrentSpan({ runId: id })
         const text = yield* Effect.fromResult(Message.accept(payload.text))
         yield* store.addMessage(id, text).pipe(Effect.catchTag("StoreFailed", storeFailed))

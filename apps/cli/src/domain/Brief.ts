@@ -18,35 +18,33 @@ export const Brief = Schema.Text.pipe(Schema.brand("Brief"))
 
 export type Brief = typeof Brief.Type
 
+export const SectionMissing = Schema.TaggedStruct("SectionMissing", { section: RequiredSection })
+
+export const SectionEmpty = Schema.TaggedStruct("SectionEmpty", { section: RequiredSection })
+
 /** What keeps a required section from counting. */
-export const SectionProblem = Schema.TaggedUnion({
-  SectionMissing: { section: RequiredSection },
-  SectionEmpty: { section: RequiredSection }
-})
+export const Problem = Schema.Union([SectionMissing, SectionEmpty])
 
-export type SectionProblem = typeof SectionProblem.Type
+export type Problem = typeof Problem.Type
 
-export class BriefIncomplete extends Schema.TaggedError<BriefIncomplete, { readonly brand: unique symbol }>()(
-  "BriefIncomplete",
-  {
-    problems: Schema.NonEmptyArray(SectionProblem)
-  }
-) {}
+export class Incomplete extends Schema.TaggedError<Incomplete, { readonly brand: unique symbol }>()("BriefIncomplete", {
+  problems: Schema.NonEmptyArray(Problem)
+}) {}
 
 const accepted = Brand.nominal<Brief>()
 
 /** The text as a brief when every required section has text, or else what is wrong with each one that has none. */
-export const accept = (text: Schema.Text): Result.Result<Brief, BriefIncomplete> => {
+export const accept = (text: Schema.Text): Result.Result<Brief, Incomplete> => {
   const linesUnder = Markdown.sections(text, sections)
-  const problems = requiredSections.flatMap((section): ReadonlyArray<SectionProblem> =>
+  const problems = requiredSections.flatMap((section): ReadonlyArray<Problem> =>
     Option.match(linesUnder(section), {
-      onNone: () => [SectionProblem.cases.SectionMissing.make({ section })],
-      onSome: (lines) => (lines.length === 0 ? [SectionProblem.cases.SectionEmpty.make({ section })] : [])
+      onNone: () => [SectionMissing.make({ section })],
+      onSome: (lines) => (lines.length === 0 ? [SectionEmpty.make({ section })] : [])
     })
   )
   return Array.match(problems, {
     onEmpty: () => Result.succeed(accepted(text)),
-    onNonEmpty: (found) => Result.fail(new BriefIncomplete({ problems: found }))
+    onNonEmpty: (found) => Result.fail(new Incomplete({ problems: found }))
   })
 }
 

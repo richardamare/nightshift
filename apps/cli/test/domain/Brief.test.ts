@@ -15,7 +15,7 @@ const complete = withGoal("# Goal", "Export invoices.")
 
 const accept = (text: string) => Brief.accept(Schema.Text.make(text))
 
-const problems = (text: string): ReadonlyArray<Brief.SectionProblem> =>
+const problems = (text: string): ReadonlyArray<Brief.Problem> =>
   Result.match(accept(text), { onSuccess: () => [], onFailure: (refused) => refused.problems })
 
 /** The goal of a brief as it is read from storage, which does not ask whether it would be accepted. */
@@ -23,7 +23,7 @@ const goal = (text: string): Option.Option<Schema.Text> => Brief.goal(Brief.Brie
 
 const line = (text: string): Option.Option<Schema.Text> => Option.some(Schema.Text.make(text))
 
-const { SectionEmpty, SectionMissing } = Brief.SectionProblem.cases
+const { SectionEmpty, SectionMissing } = Brief
 
 const goalMissing = [SectionMissing.make({ section: "Goal" })]
 
@@ -63,14 +63,14 @@ describe("what a brief and its refusal can be", () => {
   })
 
   it("has problems with the required sections only", () => {
-    Vitest.expectTypeOf<Brief.SectionProblem["section"]>().toEqualTypeOf<"Goal" | "Done when">()
+    Vitest.expectTypeOf<Brief.Problem["section"]>().toEqualTypeOf<"Goal" | "Done when">()
 
-    const problem = Schema.decodeUnknownOption(Brief.SectionProblem)
+    const problem = Schema.decodeUnknownOption(Brief.Problem)
     assert.isTrue(Option.isNone(problem({ _tag: "SectionMissing", section: "Limits" })))
   })
 
   it("has no refusal without a reason", () => {
-    const refusal = Schema.decodeUnknownOption(Brief.BriefIncomplete)
+    const refusal = Schema.decodeUnknownOption(Brief.Incomplete)
 
     assert.isTrue(Option.isNone(refusal({ _tag: "BriefIncomplete", problems: [] })))
     assert.isTrue(Option.isSome(refusal({ _tag: "BriefIncomplete", problems: goalEmpty })))

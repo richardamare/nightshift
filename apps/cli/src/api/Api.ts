@@ -11,7 +11,6 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
-import * as RunId from "@/domain/RunId.ts"
 
 /** The server could not read or write its database. Why is in the server's own log and not in the answer. */
 export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly brand: unique symbol }>()(
@@ -23,16 +22,16 @@ export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly bran
 /** The id of a run as it is written in a path. The server reads it, so that any other spelling finds no run. */
 const params = { id: Schema.String }
 
-const runNotFound = RunId.RunNotFound.pipe(HttpApiSchema.status(404))
+const runNotFound = Run.NotFound.pipe(HttpApiSchema.status(404))
 
 const runs = HttpApiGroup.make("runs").add(
   HttpApiEndpoint.post("create", "/runs", {
     payload: Schema.Struct({ brief: Schema.Text }),
-    success: Schema.Struct({ id: RunId.RunId }).pipe(HttpApiSchema.status(201)),
-    error: [Brief.BriefIncomplete.pipe(HttpApiSchema.status(422)), StoreFailed]
+    success: Schema.Struct({ id: Run.Id }).pipe(HttpApiSchema.status(201)),
+    error: [Brief.Incomplete.pipe(HttpApiSchema.status(422)), StoreFailed]
   }),
   HttpApiEndpoint.get("list", "/runs", {
-    success: Schema.Array(Run.RunSummary),
+    success: Schema.Array(Run.Summary),
     error: StoreFailed
   }),
   HttpApiEndpoint.get("show", "/runs/:id", {
@@ -44,7 +43,7 @@ const runs = HttpApiGroup.make("runs").add(
     params,
     payload: Schema.Struct({ text: Schema.Text }),
     success: HttpApiSchema.Created,
-    error: [runNotFound, Message.MessageBlank.pipe(HttpApiSchema.status(422)), StoreFailed]
+    error: [runNotFound, Message.Blank.pipe(HttpApiSchema.status(422)), StoreFailed]
   })
 )
 

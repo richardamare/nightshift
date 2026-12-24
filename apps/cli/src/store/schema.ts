@@ -5,9 +5,9 @@
  */
 import * as Drizzle from "drizzle-orm"
 import * as Sqlite from "drizzle-orm/sqlite-core"
-import type * as Event from "@/domain/Event.ts"
+import type * as Run from "@/domain/Run.ts"
 
-const kinds = ["run_created", "message_added"] as const satisfies ReadonlyArray<Event.Event["kind"]>
+const kinds = ["run_created", "message_added"] as const satisfies ReadonlyArray<Run.Event["kind"]>
 
 /** One row for each event. A run is the row of its creation and the rows of what happened to it afterwards. */
 export const events = Sqlite.sqliteTable(

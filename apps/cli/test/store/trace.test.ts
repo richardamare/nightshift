@@ -7,7 +7,7 @@ import * as Logger from "effect/Logger"
 import type * as Tracer from "effect/Tracer"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
-import * as RunId from "@/domain/RunId.ts"
+import * as Run from "@/domain/Run.ts"
 import * as Store from "@/store/Store.ts"
 import * as Recording from "../recording.ts"
 import * as Database from "./database.ts"
@@ -55,8 +55,8 @@ layer(BunServices.layer)("the traces of the store", (it) => {
 
       const file = yield* Database.newFile
       const brief = Brief.Brief.make(`# Goal\n${marker}\n# Done when\n${marker}`)
-      const text = Message.MessageText.make(marker)
-      const run = RunId.RunId.make(1)
+      const text = Message.Text.make(marker)
+      const run = Run.Id.make(1)
 
       yield* Effect.gen(function* () {
         const store = yield* Store.Store

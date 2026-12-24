@@ -8,7 +8,7 @@ const accept = (text: string) => Message.accept(Schema.Text.make(text))
 
 describe("the text of a message", () => {
   it.each(["Use the new format.", "  - indented\r\n", "\uFEFFx", "\u0000"])("keeps %j as it is", (text) => {
-    assert.deepStrictEqual(accept(text), Result.succeed(Message.MessageText.make(text)))
+    assert.deepStrictEqual(accept(text), Result.succeed(Message.Text.make(text)))
   })
 
   it.each(["", " ", "\t\r\n", "\u00A0\u2003", "\uFEFF"])("refuses %j as blank", (text) => {
@@ -18,6 +18,6 @@ describe("the text of a message", () => {
   })
 
   it("is not any text", () => {
-    Vitest.expectTypeOf<Schema.Text>().not.toExtend<Message.MessageText>()
+    Vitest.expectTypeOf<Schema.Text>().not.toExtend<Message.Text>()
   })
 })

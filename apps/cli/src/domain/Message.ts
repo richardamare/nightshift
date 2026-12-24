@@ -2,23 +2,20 @@
 import * as Result from "effect/Result"
 import * as Schema from "@/lib/Schema.ts"
 
-export const MessageText = Schema.Text.check(
+export const Text = Schema.Text.check(
   Schema.makeFilter((text) => text.trim() !== "", { expected: "text with more than white space" })
 ).pipe(Schema.brand("MessageText"))
 
-export type MessageText = typeof MessageText.Type
+export type Text = typeof Text.Type
 
-export const Message = Schema.Struct({ text: MessageText, savedAt: Schema.DateTimeUtcFromString })
+export const Message = Schema.Struct({ text: Text, savedAt: Schema.DateTimeUtcFromString })
 
 export type Message = typeof Message.Type
 
-export class MessageBlank extends Schema.TaggedError<MessageBlank, { readonly brand: unique symbol }>()(
-  "MessageBlank",
-  {}
-) {}
+export class Blank extends Schema.TaggedError<Blank, { readonly brand: unique symbol }>()("MessageBlank", {}) {}
 
-const asMessageText = Schema.decodeOption(MessageText)
+const asText = Schema.decodeOption(Text)
 
 /** The text of a message, unchanged, when it holds more than white space. */
-export const accept = (text: Schema.Text): Result.Result<MessageText, MessageBlank> =>
-  Result.fromOption(asMessageText(text), () => new MessageBlank())
+export const accept = (text: Schema.Text): Result.Result<Text, Blank> =>
+  Result.fromOption(asText(text), () => new Blank())

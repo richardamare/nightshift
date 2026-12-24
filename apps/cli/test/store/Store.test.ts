@@ -11,16 +11,16 @@ import * as SqlClient from "effect/sql/SqlClient"
 import * as TestClock from "effect/testing/TestClock"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
-import * as RunId from "@/domain/RunId.ts"
+import * as Run from "@/domain/Run.ts"
 import * as Store from "@/store/Store.ts"
 import * as Database from "./database.ts"
 import type * as Schema from "@/lib/Schema.ts"
 
 const brief = Brief.Brief.make("# Goal\nExport invoices.\n# Done when\nThe file opens.")
 
-const message = (text: string) => Message.MessageText.make(text)
+const message = (text: string) => Message.Text.make(text)
 
-const run = (id: number) => RunId.RunId.make(id)
+const run = (id: number) => Run.Id.make(id)
 
 /** Does the work with a store on the file and closes the file afterwards. */
 const withStore = <A, E, R>(file: string, work: (store: Store.Store["Service"]) => Effect.Effect<A, E, R>) =>
@@ -35,7 +35,7 @@ layer(BunServices.layer)("the store", (it) => {
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
           assert.deepStrictEqual(yield* store.list, [])
-          assert.deepStrictEqual(yield* Effect.flip(store.show(run(1))), new RunId.RunNotFound())
+          assert.deepStrictEqual(yield* Effect.flip(store.show(run(1))), new Run.NotFound())
         })
       )
     })
@@ -87,7 +87,7 @@ layer(BunServices.layer)("the store", (it) => {
         Effect.gen(function* () {
           yield* store.create(brief)
           const refused = yield* Effect.flip(store.addMessage(run(2), message("to nobody")))
-          assert.deepStrictEqual(refused, new RunId.RunNotFound())
+          assert.deepStrictEqual(refused, new Run.NotFound())
         })
       )
 
