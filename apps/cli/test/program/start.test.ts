@@ -165,6 +165,33 @@ layer(BunServices.layer)("starting the server", (it) => {
     })
   )
 
+  // A copy of the program without its migrations is a start that fails in a way the program has no error for.
+  it.effect("says one sentence when something nobody foresaw stops the start", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const { env } = yield* Nightshift.settings
+      const app = path.join(path.dirname(yield* Nightshift.main), "..")
+      const copy = yield* Nightshift.newFolder
+      yield* fileSystem.copy(path.join(app, "src"), path.join(copy, "src"))
+      yield* fileSystem.copy(path.join(app, "package.json"), path.join(copy, "package.json"))
+      yield* fileSystem.symlink(path.join(app, "node_modules"), path.join(copy, "node_modules"))
+      // The first line of main.ts has Bun read the tsconfig.json of the folder the program starts in.
+      yield* fileSystem.writeFileString(
+        path.join(copy, "tsconfig.json"),
+        JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } })
+      )
+
+      const ended = yield* Repository.run(copy, [path.join(copy, "src/main.ts"), "serve"], env)
+
+      assert.deepStrictEqual(ended, {
+        exitCode: 1,
+        stdout: "",
+        stderr: "Nightshift failed for a reason nobody foresaw.\n"
+      })
+    })
+  )
+
   it.effect("says which setting is wrong", () =>
     Effect.gen(function* () {
       const { env } = yield* Nightshift.settings
