@@ -21,6 +21,9 @@ const notUtf8 = "The text is not valid UTF-8, so it cannot be kept unchanged: sa
 
 const inputUnreadable = "Standard input cannot be read, so pipe the text into it or redirect a file into it."
 
+const replacedBytes =
+  "The argument holds U+FFFD, which takes the place of bytes that are not UTF-8, so send the text with --file."
+
 const oneOfTwo = "Give the message either as a text or with --file, one of the two."
 
 /** Answers a request as another program would. */
@@ -54,8 +57,9 @@ layer(BunServices.layer)("nightshift run", (it) => {
         const first = "\uFEFF# Goal\r\nPřehled účtů 🧾\r\n\r\n```\r\n  code\r\n```\r\n# Done when\r\nno final newline"
         // Longer than a pipe holds, so all of it has to be written before the program ends.
         const second = `${brief}\n\n${"x".repeat(1_000_000)}\n`
-        const fromFile = "\uFEFFfrom a file\r\nwith no final newline"
-        const fromInput = "  from standard input\n"
+        // U+FFFD that stands in a file or in standard input is a character like any other.
+        const fromFile = "\uFEFFfrom a file\r\nwith \uFFFD and no final newline"
+        const fromInput = "  from standard input \uFFFD\n"
 
         assert.deepStrictEqual(yield* run(["run", "list"]), Nightshift.printed("No runs yet.\n"))
         assert.deepStrictEqual(
@@ -168,6 +172,12 @@ layer(BunServices.layer)("nightshift run", (it) => {
         yield* fails(["run", "message", "1", "  "], blank)
         yield* fails(["run", "message", "1", "--file", spaces], blank)
         yield* fails(["run", "message", "1", "--file", "-"], blank, new Uint8Array())
+        // Bun puts U+FFFD in the place of the byte before the program sees the argument.
+        assert.deepStrictEqual(yield* Nightshift.inShell(env, `"$@" "$(printf 'caf\\351')"`, ["run", "message", "1"]), {
+          exitCode: 1,
+          stdout: "",
+          stderr: `${replacedBytes}\n`
+        })
         // A folder as standard input, and one that is open for writing only.
         for (const line of [`"$@" < /`, `"$@" 0> /dev/null`]) {
           assert.deepStrictEqual(yield* Nightshift.inShell(env, line, ["run", "message", "1", "--file", "-"]), {

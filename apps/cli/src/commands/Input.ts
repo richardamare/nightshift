@@ -24,6 +24,15 @@ export class NotUtf8 extends Schema.TaggedError<NotUtf8, { readonly brand: uniqu
   }
 }
 
+export class ReplacedBytes extends Schema.TaggedError<ReplacedBytes, { readonly brand: unique symbol }>()(
+  "ReplacedBytes",
+  {}
+) {
+  override get message(): Sentence.Sentence {
+    return "The argument holds U+FFFD, which takes the place of bytes that are not UTF-8, so send the text with --file."
+  }
+}
+
 class InputUnreadable extends Schema.TaggedError<InputUnreadable, { readonly brand: unique symbol }>()(
   "InputUnreadable",
   {}
@@ -37,7 +46,12 @@ const kept = (text: Option.Option<Schema.Text>) => Effect.mapError(Effect.fromOp
 
 const asText = Schema.decodeOption(Schema.Text)
 
-export const argument = (typed: string) => kept(asText(typed))
+/**
+ * The text of an argument. Bun puts U+FFFD in the place of bytes that are not UTF-8 before the program sees them, so an
+ * argument that holds it need not be what was typed.
+ */
+export const argument = (typed: string) =>
+  typed.includes("\uFFFD") ? Effect.fail(new ReplacedBytes()) : kept(asText(typed))
 
 export const file = (path: string) =>
   Effect.gen(function* () {
