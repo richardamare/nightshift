@@ -17,7 +17,11 @@ export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly bran
   "StoreFailed",
   {},
   { httpApiStatus: 500 }
-) {}
+) {
+  get sentence(): string {
+    return "The server could not read or write its database. Its log says why."
+  }
+}
 
 /** The id of a run as it is written in a path. The server reads it, so that any other spelling finds no run. */
 const params = { id: Schema.String }

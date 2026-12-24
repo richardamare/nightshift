@@ -118,6 +118,13 @@ describe("a run id", () => {
     assert.deepStrictEqual(Run.parseId(typed), Result.fail(new Run.NotFound({ id: typed })))
   })
 
+  it("says which id has no run", () => {
+    const refused = new Run.NotFound({ id: "abc" })
+
+    assert.strictEqual(refused.sentence, "There is no run abc.")
+    assert.strictEqual(refused.message, "")
+  })
+
   it.each([0, -1, 1.5, Number.NaN])("is never %d", (value) => {
     assert.isTrue(Option.isNone(Schema.decodeOption(Run.Id)(value)))
   })

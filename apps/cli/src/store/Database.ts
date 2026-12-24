@@ -18,12 +18,20 @@ import * as Schema from "@/lib/Schema.ts"
 export class FolderNotMade extends Schema.TaggedError<FolderNotMade, { readonly brand: unique symbol }>()(
   "DataFolderNotMade",
   { folder: Schema.String }
-) {}
+) {
+  get sentence(): string {
+    return `The data folder ${this.folder} cannot be made, so check NIGHTSHIFT_HOME and the permissions above it.`
+  }
+}
 
 export class NotOpened extends Schema.TaggedError<NotOpened, { readonly brand: unique symbol }>()("DatabaseNotOpened", {
   file: Schema.String,
   reason: Schema.String
-}) {}
+}) {
+  get sentence(): string {
+    return `The database ${this.file} cannot be opened: ${this.reason}.`
+  }
+}
 
 /** An open database could not be read or written. The reason holds no text of a brief or message. */
 export class Failed extends Schema.TaggedError<Failed, { readonly brand: unique symbol }>()("DatabaseFailed", {

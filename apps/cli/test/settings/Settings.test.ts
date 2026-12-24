@@ -25,6 +25,17 @@ layer(BunServices.layer)("the settings", (it) => {
     })
   )
 
+  it.effect("say what to set when a setting is wrong", () =>
+    Effect.sync(() => {
+      const port = wrong("NIGHTSHIFT_PORT")
+      const home = wrong("NIGHTSHIFT_HOME")
+
+      assert.strictEqual(port.sentence, "NIGHTSHIFT_PORT must be a whole number from 1024 to 65535.")
+      assert.strictEqual(home.sentence, "Set NIGHTSHIFT_HOME to the data folder, because HOME is not set.")
+      assert.deepStrictEqual([port.message, home.message], ["", ""])
+    })
+  )
+
   it.effect("take the data folder from NIGHTSHIFT_HOME, made absolute, or from HOME", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path

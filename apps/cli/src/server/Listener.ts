@@ -7,7 +7,11 @@ import * as Schema from "@/lib/Schema.ts"
 
 export class PortInUse extends Schema.TaggedError<PortInUse, { readonly brand: unique symbol }>()("PortInUse", {
   port: Schema.Int
-}) {}
+}) {
+  get sentence(): string {
+    return `Port ${this.port} is in use, so stop what listens on it or set NIGHTSHIFT_PORT to another.`
+  }
+}
 
 /**
  * The listener on this port. Bun throws when the port is taken, and that one defect becomes an error. The errors the

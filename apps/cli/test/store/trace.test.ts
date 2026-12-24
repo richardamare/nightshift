@@ -15,25 +15,9 @@ import * as DatabaseFile from "./databaseFile.ts"
 /** A word that is in every text the store is given here. */
 const marker = "zanzibar"
 
-/**
- * Every string that a value holds, however deep: the messages, stacks and causes of errors and the fields that only
- * their objects have.
- */
-const stringsIn = (value: unknown, seen = new Set<object>()): ReadonlyArray<string> => {
-  if (typeof value !== "object" || value === null) return [String(value)]
-  if (seen.has(value)) return []
-  seen.add(value)
-  const held = [
-    ...Object.getOwnPropertyNames(value).map((name): unknown => Reflect.get(value, name)),
-    // A message can be a getter of the class, which the object does not list.
-    ...(value instanceof Error ? [value.message, value.stack] : [])
-  ]
-  return held.flatMap((inside) => stringsIn(inside, seen))
-}
-
 /** What an exporter could take from a span. The value of an effect that succeeded is not part of it. */
 const exported = (span: Tracer.NativeSpan) => {
-  const exit = "exit" in span.status ? span.status.exit : Exit.void
+  const exit = Recording.exitOf(span)
   const failure = Exit.isFailure(exit)
     ? [exit.cause, Cause.prettyErrors(exit.cause, { includeCauseInStack: true })]
     : []
@@ -85,7 +69,7 @@ layer(BunServices.layer)("the traces of the store", (it) => {
       assert.deepStrictEqual(attributesOf("Store.show")[0], { runId: 1, messageCount: 1 })
       assert.strictEqual(attributesOf("Store.list").length, 1)
 
-      const strings = stringsIn(spans.map(exported))
+      const strings = Recording.stringsIn(spans.map(exported))
       // The statements and what SQLite said are there, so the search reaches into the failures.
       assert.isTrue(strings.some((found) => found.includes('insert into "events"')))
       assert.isTrue(strings.some((found) => found.includes("stopped by the test")))

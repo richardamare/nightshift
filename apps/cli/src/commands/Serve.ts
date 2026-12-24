@@ -9,7 +9,6 @@ import * as Runtime from "effect/Runtime"
 import * as Server from "@/server/Server.ts"
 import * as Settings from "@/settings/Settings.ts"
 import * as Database from "@/store/Database.ts"
-import * as Sentence from "@/commands/Sentence.ts"
 
 /** Ends the program with exit code 1 after the sentence is printed, without a report of the error itself. */
 class Failed extends Data.TaggedError("Failed") {
@@ -36,7 +35,7 @@ const serve = Effect.gen(function* () {
   return yield* Effect.never
 }).pipe(
   Effect.scoped,
-  Effect.catch((failure) => Console.error(Sentence.of(failure)).pipe(Effect.andThen(Effect.fail(new Failed())))),
+  Effect.catch((failure) => Console.error(failure.sentence).pipe(Effect.andThen(Effect.fail(new Failed())))),
   Effect.provide(logger)
 )
 

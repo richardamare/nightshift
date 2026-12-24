@@ -29,7 +29,18 @@ export type Problem = typeof Problem.Type
 
 export class Incomplete extends Schema.TaggedError<Incomplete, { readonly brand: unique symbol }>()("BriefIncomplete", {
   problems: Schema.NonEmptyArray(Problem)
-}) {}
+}) {
+  /** One line for each problem, which says what to write. */
+  get sentence(): string {
+    return this.problems
+      .map(({ _tag, section }) =>
+        _tag === "SectionMissing"
+          ? `The brief has no "${section}" section. Put "# ${section}" alone on its own line, with the text under it.`
+          : `The "${section}" section is empty. Write its text on the lines under the heading.`
+      )
+      .join("\n")
+  }
+}
 
 const accepted = Brand.nominal<Brief>()
 

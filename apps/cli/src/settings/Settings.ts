@@ -12,7 +12,13 @@ export const ports = { minimum: 1024, maximum: 65535 } as const
 export class SettingWrong extends Schema.TaggedError<SettingWrong, { readonly brand: unique symbol }>()(
   "SettingWrong",
   { setting: Schema.Literals(["NIGHTSHIFT_PORT", "NIGHTSHIFT_HOME"]) }
-) {}
+) {
+  get sentence(): string {
+    return this.setting === "NIGHTSHIFT_PORT"
+      ? `NIGHTSHIFT_PORT must be a whole number from ${ports.minimum} to ${ports.maximum}.`
+      : "Set NIGHTSHIFT_HOME to the data folder, because HOME is not set."
+  }
+}
 
 /** The port of the server: `NIGHTSHIFT_PORT`, or 4747. */
 export const port = Config.schema(Schema.Int.check(Schema.isBetween(ports)), "NIGHTSHIFT_PORT").pipe(

@@ -12,7 +12,11 @@ export const Message = Schema.TaggedStruct("Message", { text: Text, savedAt: Sch
 
 export type Message = typeof Message.Type
 
-export class Blank extends Schema.TaggedError<Blank, { readonly brand: unique symbol }>()("MessageBlank", {}) {}
+export class Blank extends Schema.TaggedError<Blank, { readonly brand: unique symbol }>()("MessageBlank", {}) {
+  get sentence(): string {
+    return "The message is empty. Write its text and send it again."
+  }
+}
 
 const asText = Schema.decodeOption(Text)
 

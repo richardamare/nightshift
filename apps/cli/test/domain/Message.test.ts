@@ -17,6 +17,13 @@ describe("the text of a message", () => {
     assert.strictEqual(refused, "MessageBlank")
   })
 
+  it("is refused with a sentence", () => {
+    const refused = new Message.Blank()
+
+    assert.strictEqual(refused.sentence, "The message is empty. Write its text and send it again.")
+    assert.strictEqual(refused.message, "")
+  })
+
   it("is not any text", () => {
     Vitest.expectTypeOf<Schema.Text>().not.toExtend<Message.Text>()
   })
