@@ -21,3 +21,4 @@ export const random = () => crypto.randomUUID() // expect: eslint(no-restricted-
 export const clock = () => performance.now() // expect: eslint(no-restricted-globals)
 export const calendar = () => Temporal.Now.instant() // expect: eslint(no-restricted-globals)
 export const required = (): unknown => require("node:fs") // expect: eslint(no-restricted-globals)
+export const fromModule = (): unknown => module.require("node:fs") // expect: eslint(no-restricted-globals)

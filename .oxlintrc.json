@@ -59,6 +59,7 @@
           "error",
           {
             // global, self and window are other names of the global object. checkGlobalObject does not look through global.
+            // require and module.require both load a module past every import rule.
             "globals": [
               "Promise",
               "Date",
@@ -81,7 +82,8 @@
               "crypto",
               "performance",
               "Temporal",
-              "require"
+              "require",
+              "module"
             ],
             "checkGlobalObject": true
           }
