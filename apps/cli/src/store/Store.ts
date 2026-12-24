@@ -16,15 +16,15 @@ import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
 import * as Path from "effect/Path"
 import * as Predicate from "effect/Predicate"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 import * as SqlError from "effect/sql/SqlError"
 import type * as Brief from "@/domain/Brief.ts"
 import * as Event from "@/domain/Event.ts"
 import type * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
 import * as RunId from "@/domain/RunId.ts"
-import * as Text from "@/domain/Text.ts"
 import * as Table from "@/store/schema.ts"
+import * as Utf8 from "@/lib/Utf8.ts"
 
 /** The database could not be opened, read or written. The reason holds no text of a brief or message. */
 export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly brand: unique symbol }>()("StoreFailed", {
@@ -115,7 +115,7 @@ export const make = Effect.gen(function* () {
 
   // Each save reads what it depends on and inserts in one transaction, which takes the write lock when it begins.
   const create = Effect.fn("Store.create")(function* (brief: Brief.Brief) {
-    yield* Effect.annotateCurrentSpan({ byteSize: Text.byteSize(brief) })
+    yield* Effect.annotateCurrentSpan({ byteSize: Utf8.byteSize(brief) })
     const runId = yield* database(
       db.transaction((tx) =>
         Effect.gen(function* () {
@@ -132,7 +132,7 @@ export const make = Effect.gen(function* () {
   })
 
   const addMessage = Effect.fn("Store.addMessage")(function* (runId: RunId.RunId, text: Message.MessageText) {
-    yield* Effect.annotateCurrentSpan({ runId, byteSize: Text.byteSize(text) })
+    yield* Effect.annotateCurrentSpan({ runId, byteSize: Utf8.byteSize(text) })
     yield* database(
       db.transaction((tx) =>
         Effect.gen(function* () {

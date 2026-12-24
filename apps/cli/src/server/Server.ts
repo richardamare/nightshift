@@ -10,14 +10,14 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 import * as Predicate from "effect/Predicate"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 import * as Api from "@/api/Api.ts"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as RunId from "@/domain/RunId.ts"
-import * as Text from "@/domain/Text.ts"
 import * as Store from "@/store/Store.ts"
 import * as LocalOnly from "@/server/LocalOnly.ts"
+import * as Utf8 from "@/lib/Utf8.ts"
 
 export class DataFolderNotMade extends Schema.TaggedError<DataFolderNotMade, { readonly brand: unique symbol }>()(
   "DataFolderNotMade",
@@ -62,7 +62,7 @@ const handlers = HttpApiBuilder.group(Api.Api, "runs", (runs) =>
   Effect.map(Store.Store, (store) =>
     runs.handleAll({
       create: Effect.fn("Server.create")(function* ({ payload }) {
-        yield* Effect.annotateCurrentSpan({ byteSize: Text.byteSize(payload.brief) })
+        yield* Effect.annotateCurrentSpan({ byteSize: Utf8.byteSize(payload.brief) })
         const brief = yield* Effect.suspend(() => Effect.fromResult(Brief.accept(payload.brief))).pipe(
           Effect.withSpan("Brief.accept"),
           Effect.tapError(({ problems }) =>
@@ -84,7 +84,7 @@ const handlers = HttpApiBuilder.group(Api.Api, "runs", (runs) =>
         return run
       }, unforeseen),
       addMessage: Effect.fn("Server.addMessage")(function* ({ params, payload }) {
-        yield* Effect.annotateCurrentSpan({ byteSize: Text.byteSize(payload.text) })
+        yield* Effect.annotateCurrentSpan({ byteSize: Utf8.byteSize(payload.text) })
         const id = yield* Effect.fromResult(RunId.parse(params.id))
         yield* Effect.annotateCurrentSpan({ runId: id })
         const text = yield* Effect.fromResult(Message.accept(payload.text))

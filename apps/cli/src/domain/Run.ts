@@ -2,12 +2,11 @@
 import * as Array from "effect/Array"
 import * as Brand from "effect/Brand"
 import * as Option from "effect/Option"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 import * as Brief from "@/domain/Brief.ts"
 import type * as Event from "@/domain/Event.ts"
 import * as Message from "@/domain/Message.ts"
 import * as RunId from "@/domain/RunId.ts"
-import * as Text from "@/domain/Text.ts"
 
 /** What a run holds. Reading the written form by this schema gives these fields and not a `Run`. */
 export const RunFields = Schema.Struct({
@@ -29,7 +28,7 @@ const run = Brand.nominal<Run>()
 export const RunSummary = Schema.Struct({
   id: RunId.RunId,
   createdAt: Schema.DateTimeUtcFromString,
-  goal: Schema.OptionFromOptionalKey(Text.Text)
+  goal: Schema.OptionFromOptionalKey(Schema.Text)
 })
 
 export type RunSummary = typeof RunSummary.Type

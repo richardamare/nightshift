@@ -19,6 +19,7 @@ const configuration = [
   ".gitignore",
   ".oxlintrc.json",
   "apps/cli/package.json",
+  "apps/cli/src/lib",
   "apps/cli/tsconfig.json",
   "bunfig.toml",
   "commitlint.config.ts",

@@ -3,7 +3,7 @@ import * as Config from "effect/Config"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Path from "effect/Path"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 
 /** The ports that can be set. */
 export const ports = { minimum: 1024, maximum: 65535 } as const

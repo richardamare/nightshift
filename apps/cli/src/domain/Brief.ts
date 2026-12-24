@@ -7,9 +7,8 @@ import * as Array from "effect/Array"
 import * as Brand from "effect/Brand"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 import * as Marked from "marked"
-import * as Text from "@/domain/Text.ts"
 
 const requiredSections = ["Goal", "Done when"] as const
 
@@ -21,7 +20,7 @@ type Section = (typeof sections)[number]
 const RequiredSection = Schema.Literals(requiredSections)
 
 /** A brief that was accepted. `accept` makes one, and so does reading one that was stored. */
-export const Brief = Text.Text.pipe(Schema.brand("Brief"))
+export const Brief = Schema.Text.pipe(Schema.brand("Brief"))
 
 export type Brief = typeof Brief.Type
 
@@ -112,7 +111,7 @@ const linesUnder = (tokens: ReadonlyArray<Marked.Token>, section: Section): Opti
  * The parser calls itself for every level of nesting and throws when a text is nested too deeply for it. Such a text
  * has no blocks, and so no sections.
  */
-const blocks = (text: Text.Text): ReadonlyArray<Marked.Token> =>
+const blocks = (text: Schema.Text): ReadonlyArray<Marked.Token> =>
   Result.try(() => Marked.lexer(text.replace(/^\uFEFF/, ""))).pipe(Result.getOrElse(() => []))
 
 const problemWith = (
@@ -128,7 +127,7 @@ const problemWith = (
 const accepted = Brand.nominal<Brief>()
 
 /** The text as a brief when every required section has text, or else what is wrong with each one that has none. */
-export const accept = (text: Text.Text): Result.Result<Brief, BriefIncomplete> => {
+export const accept = (text: Schema.Text): Result.Result<Brief, BriefIncomplete> => {
   const tokens = blocks(text)
   const problems = requiredSections.flatMap((section) => Option.toArray(problemWith(tokens, section)))
   return Array.match(problems, {
@@ -138,8 +137,8 @@ export const accept = (text: Text.Text): Result.Result<Brief, BriefIncomplete> =
 }
 
 /** The first line under `Goal` that says something. A stored brief is not checked again when it is read, so it may have none. */
-export const goal = (brief: Brief): Option.Option<Text.Text> =>
+export const goal = (brief: Brief): Option.Option<Schema.Text> =>
   linesUnder(blocks(brief), "Goal").pipe(
     Option.flatMap(Array.head),
-    Option.map((line) => Text.Text.make(line))
+    Option.map((line) => Schema.Text.make(line))
   )

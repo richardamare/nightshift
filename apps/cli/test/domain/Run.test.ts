@@ -1,13 +1,12 @@
 import * as Vitest from "@effect/vitest"
 import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 import * as Brief from "@/domain/Brief.ts"
 import type * as Event from "@/domain/Event.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
 import * as RunId from "@/domain/RunId.ts"
-import * as Text from "@/domain/Text.ts"
 
 const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
 
@@ -82,7 +81,7 @@ describe("a run", () => {
 
 describe("a run in the list", () => {
   it("has the first line of its goal", () => {
-    assert.deepStrictEqual(listed(created(7)), { id: 7, createdAt: start, goal: Text.Text.make("Export invoices.") })
+    assert.deepStrictEqual(listed(created(7)), { id: 7, createdAt: start, goal: Schema.Text.make("Export invoices.") })
   })
 
   it("has no goal when its stored brief has none", () => {

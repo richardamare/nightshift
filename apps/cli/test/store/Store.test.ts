@@ -12,9 +12,9 @@ import * as TestClock from "effect/testing/TestClock"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as RunId from "@/domain/RunId.ts"
-import type * as Text from "@/domain/Text.ts"
 import * as Store from "@/store/Store.ts"
 import * as Database from "./database.ts"
+import type * as Schema from "@/lib/Schema.ts"
 
 const brief = Brief.Brief.make("# Goal\nExport invoices.\n# Done when\nThe file opens.")
 
@@ -250,7 +250,7 @@ layer(BunServices.layer)("the store", (it) => {
         Effect.gen(function* () {
           assert.strictEqual((yield* store.show(run(1))).brief, Brief.Brief.make("no sections"))
           const [listed] = yield* store.list
-          assert.deepStrictEqual(listed?.goal, Option.none<Text.Text>())
+          assert.deepStrictEqual(listed?.goal, Option.none<Schema.Text>())
         })
       )
     })

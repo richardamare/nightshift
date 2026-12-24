@@ -142,10 +142,10 @@
                   "!effect/DateTime",
                   "!effect/Option",
                   "!effect/Result",
-                  "!effect/Schema",
                   "!marked",
                   "**/*/marked",
-                  "!@/domain/*"
+                  "!@/domain/*",
+                  "!@/lib/*"
                 ],
                 "message": "The domain imports only plain data. Add a module of effect to this list when it is that."
               }

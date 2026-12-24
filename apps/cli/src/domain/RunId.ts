@@ -1,7 +1,7 @@
 /** The number of a run, how it is read from what a person typed, and the error for one that no run has. */
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 
 export const RunId = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(Schema.brand("RunId"))
 

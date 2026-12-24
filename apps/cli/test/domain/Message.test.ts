@@ -2,9 +2,9 @@ import * as Vitest from "@effect/vitest"
 import { assert, describe, it } from "@effect/vitest"
 import * as Result from "effect/Result"
 import * as Message from "@/domain/Message.ts"
-import * as Text from "@/domain/Text.ts"
+import * as Schema from "@/lib/Schema.ts"
 
-const accept = (text: string) => Message.accept(Text.Text.make(text))
+const accept = (text: string) => Message.accept(Schema.Text.make(text))
 
 describe("the text of a message", () => {
   it.each(["Use the new format.", "  - indented\r\n", "\uFEFFx", "\u0000"])("keeps %j as it is", (text) => {
@@ -18,6 +18,6 @@ describe("the text of a message", () => {
   })
 
   it("is not any text", () => {
-    Vitest.expectTypeOf<Text.Text>().not.toExtend<Message.MessageText>()
+    Vitest.expectTypeOf<Schema.Text>().not.toExtend<Message.MessageText>()
   })
 })

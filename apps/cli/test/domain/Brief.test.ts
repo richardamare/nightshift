@@ -2,9 +2,8 @@ import * as Vitest from "@effect/vitest"
 import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 import * as Brief from "@/domain/Brief.ts"
-import * as Text from "@/domain/Text.ts"
 
 const lines = (...all: ReadonlyArray<string>): string => all.join("\n")
 
@@ -14,15 +13,15 @@ const withGoal = (...goal: ReadonlyArray<string>): string => lines(...goal, "", 
 
 const complete = withGoal("# Goal", "Export invoices.")
 
-const accept = (text: string) => Brief.accept(Text.Text.make(text))
+const accept = (text: string) => Brief.accept(Schema.Text.make(text))
 
 const problems = (text: string): ReadonlyArray<Brief.SectionProblem> =>
   Result.match(accept(text), { onSuccess: () => [], onFailure: (refused) => refused.problems })
 
 /** The goal of a brief as it is read from storage, which does not ask whether it would be accepted. */
-const goal = (text: string): Option.Option<Text.Text> => Brief.goal(Brief.Brief.make(text))
+const goal = (text: string): Option.Option<Schema.Text> => Brief.goal(Brief.Brief.make(text))
 
-const line = (text: string): Option.Option<Text.Text> => Option.some(Text.Text.make(text))
+const line = (text: string): Option.Option<Schema.Text> => Option.some(Schema.Text.make(text))
 
 const { SectionEmpty, SectionMissing } = Brief.SectionProblem.cases
 
@@ -200,7 +199,7 @@ describe("the sections of a brief", () => {
 
 describe("what a brief and its refusal can be", () => {
   it("keeps a brief apart from text that was not accepted", () => {
-    Vitest.expectTypeOf<Text.Text>().not.toExtend<Brief.Brief>()
+    Vitest.expectTypeOf<Schema.Text>().not.toExtend<Brief.Brief>()
   })
 
   it("has problems with the required sections only", () => {
