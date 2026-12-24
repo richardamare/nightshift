@@ -64,11 +64,11 @@ server=$!
 Read everything back:
 
 ```sh
-apps/cli/src/main.ts run show 1
 apps/cli/src/main.ts run list
+apps/cli/src/main.ts run show 1
 ```
 
-`run show` prints the brief as you wrote it, then the message with the time it was saved. `run list` prints one line for each run.
+`run list` prints one line for each run. `run show` prints the brief as you wrote it, then the message after a line with the time it was saved. It adds no line break of its own at the end.
 
 Stop the server and remove the trial:
 
