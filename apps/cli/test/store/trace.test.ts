@@ -1,10 +1,7 @@
 import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
-import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
-import * as Exit from "effect/Exit"
 import * as Logger from "effect/Logger"
-import type * as Tracer from "effect/Tracer"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
@@ -14,15 +11,6 @@ import * as DatabaseFile from "./databaseFile.ts"
 
 /** A word that is in every text the store is given here. */
 const marker = "zanzibar"
-
-/** What an exporter could take from a span. The value of an effect that succeeded is not part of it. */
-const exported = (span: Tracer.NativeSpan) => {
-  const exit = Recording.exitOf(span)
-  const failure = Exit.isFailure(exit)
-    ? [exit.cause, Cause.prettyErrors(exit.cause, { includeCauseInStack: true })]
-    : []
-  return [span.name, [...span.attributes], span.events, failure]
-}
 
 const bytes = (value: string) => new TextEncoder().encode(value).length
 
@@ -69,7 +57,7 @@ layer(BunServices.layer)("the traces of the store", (it) => {
       assert.deepStrictEqual(attributesOf("Store.show")[0], { runId: 1, messageCount: 1 })
       assert.strictEqual(attributesOf("Store.list").length, 1)
 
-      const strings = Recording.stringsIn(spans.map(exported))
+      const strings = Recording.stringsIn(spans.map(Recording.exported))
       // The statements and what SQLite said are there, so the search reaches into the failures.
       assert.isTrue(strings.some((found) => found.includes('insert into "events"')))
       assert.isTrue(strings.some((found) => found.includes("stopped by the test")))

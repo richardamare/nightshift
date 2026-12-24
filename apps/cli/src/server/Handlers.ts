@@ -5,15 +5,16 @@ import * as Api from "@/api/Api.ts"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
+import * as Unforeseen from "@/failure/Unforeseen.ts"
 import * as Schema from "@/lib/Schema.ts"
 import * as Utf8 from "@/lib/Utf8.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
 
 /**
- * The lines a handler leaves in the log, none of which holds text of a brief or message. A failure of the database is
- * logged with its reason and answered without it. A defect answers 500. Its message could hold anything, so its line
- * says nothing of it.
+ * What a handler leaves of a failure in the log and in its span, neither of which holds text of a brief or message. A
+ * failure of the database is logged with its reason and answered without it. A defect answers 500. Its message could
+ * hold anything, so its line says nothing of it and the span ends with another defect.
  */
 const logged = <A, E, R>(handler: Effect.Effect<A, E | Database.Failed, R>) =>
   handler.pipe(
@@ -23,7 +24,8 @@ const logged = <A, E, R>(handler: Effect.Effect<A, E | Database.Failed, R>) =>
         Effect.andThen(Effect.fail(new Api.StoreFailed()))
       )
     ),
-    Effect.tapDefect(() => Effect.logError("A request failed for a reason nobody foresaw."))
+    Effect.tapDefect(() => Effect.logError("A request failed for a reason nobody foresaw.")),
+    Unforeseen.instead
   )
 
 /** The check of a brief, in a span of its own. */

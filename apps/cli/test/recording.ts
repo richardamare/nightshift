@@ -1,10 +1,20 @@
 /** A tracer for a test, which keeps every span that is made under it, and what a test reads from the spans. */
+import * as Cause from "effect/Cause"
 import * as Exit from "effect/Exit"
 import * as Tracer from "effect/Tracer"
 
 /** How a span ended, or success for one that has not. */
 export const exitOf = (span: Tracer.NativeSpan): Exit.Exit<unknown, unknown> =>
   "exit" in span.status ? span.status.exit : Exit.void
+
+/** What an exporter could take from a span. The value of an effect that succeeded is not part of it. */
+export const exported = (span: Tracer.NativeSpan) => {
+  const exit = exitOf(span)
+  const failure = Exit.isFailure(exit)
+    ? [exit.cause, Cause.prettyErrors(exit.cause, { includeCauseInStack: true })]
+    : []
+  return [span.name, [...span.attributes], span.events, failure]
+}
 
 /**
  * Every string that a value holds, however deep: the messages, stacks and causes of errors and the fields that only

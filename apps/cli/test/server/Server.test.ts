@@ -3,45 +3,26 @@ import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
-import * as Listener from "@/server/Listener.ts"
-import * as Server from "@/server/Server.ts"
-import * as Store from "@/store/Store.ts"
 import * as Nightshift from "../program/nightshift.ts"
 import * as Recording from "../recording.ts"
 import * as DatabaseFile from "../store/databaseFile.ts"
-
-/** Serves what the server answers with over this store until the scope closes, and gives the port. */
-const serving = <E, R>(store: Layer.Layer<Store.Store, E, R>) =>
-  Effect.gen(function* () {
-    const port = yield* Nightshift.freePort
-    yield* Layer.build(Server.app(port).pipe(Layer.provide(store), Layer.provide(Listener.layer(port))))
-    return port
-  })
+import * as Serving from "./serving.ts"
 
 const brief = "# Goal\nx\n# Done when\ny"
 
 /** A word that only the defect holds. */
 const marker = "zanzibar"
 
-const dies = Effect.die(new Error(marker))
-
-/** A store with a defect in every operation, which the real one has no way to have on purpose. */
-const broken = Layer.succeed(Store.Store, {
-  create: () => dies,
-  addMessage: () => dies,
-  show: () => dies,
-  list: dies
-})
-
 layer(BunServices.layer)("a handler with a defect", (it) => {
-  it.effect("answers 500 and logs one line that says nothing of it", () =>
+  it.effect("answers 500, logs one line and ends its spans, and none of them says anything of it", () =>
     Effect.gen(function* () {
+      const { spans, tracer } = Recording.recording()
       const logged: Array<unknown> = []
       const logger = Logger.make((entry) => {
         logged.push([entry.message, entry.cause.reasons])
       })
       const statuses = yield* Effect.gen(function* () {
-        const port = yield* serving(broken)
+        const port = yield* Serving.serving(Serving.broken(marker))
         return yield* Effect.forEach(
           [
             { path: "/runs" },
@@ -51,7 +32,7 @@ layer(BunServices.layer)("a handler with a defect", (it) => {
           ],
           (request) => Nightshift.send(port, request)
         )
-      }).pipe(Effect.scoped, Effect.provide(Logger.layer([logger])))
+      }).pipe(Effect.scoped, Effect.provide(Logger.layer([logger])), Effect.withTracer(tracer))
 
       assert.deepStrictEqual(
         statuses.map(({ status, body }) => [status, body]),
@@ -64,6 +45,14 @@ layer(BunServices.layer)("a handler with a defect", (it) => {
       )
       const line = [["A request failed for a reason nobody foresaw."], []]
       assert.deepStrictEqual(logged, [line, line, line, line])
+
+      const strings = Recording.stringsIn(spans.map(Recording.exported))
+      // The neutral defect is there, so the search reaches into the failures of the spans.
+      assert.isTrue(strings.includes("Nightshift failed for a reason nobody foresaw."))
+      assert.deepStrictEqual(
+        strings.filter((found) => found.includes(marker)),
+        []
+      )
     })
   )
 })
@@ -77,7 +66,7 @@ layer(BunServices.layer)("the traces of the server", (it) => {
       const refused = "# Goal\n"
 
       yield* Effect.gen(function* () {
-        const port = yield* serving(DatabaseFile.store(file))
+        const port = yield* Serving.serving(DatabaseFile.store(file))
         for (const request of [
           Nightshift.posting("/runs", { brief }),
           Nightshift.posting("/runs", { brief: refused }),
