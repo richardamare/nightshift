@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
+  "ignore": ["lint/fixtures/**"],
   "workspaces": {
     ".": {
       "entry": [".claude/hooks/*.ts", "scripts/*.ts"],

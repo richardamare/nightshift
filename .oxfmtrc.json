@@ -3,5 +3,5 @@
   "semi": false,
   "printWidth": 120,
   "trailingComma": "none",
-  "ignorePatterns": ["bun.lock"]
+  "ignorePatterns": ["bun.lock", "lint/fixtures"]
 }
