@@ -180,7 +180,7 @@ describe("the sections of a text", () => {
     assert.deepStrictEqual(sections(text)("Done when"), absent)
   })
 
-  // Each text is one that a pattern or a walk of quadratic time needs many seconds for.
+  // Each text is one that a pattern or a walk of quadratic time needs seconds for.
   it.each([
     ["emphasis marks without a pair", `# Goal\n${"_foo_bar ".repeat(28_000)}`],
     ["comments that never end", `# Goal\n${"<!-- ".repeat(50_000)}`],

@@ -36,7 +36,7 @@ export const newFolder = Effect.gen(function* () {
 
 export const bytes = (text: string) => new TextEncoder().encode(text)
 
-/** A brief that is accepted, for a test to which its text does not matter. */
+/** A brief that is accepted, with `Export invoices.` as the first line of its goal. */
 export const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
 
 /** A folder for the files of a test, and a way to write one into it. */

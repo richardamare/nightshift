@@ -33,7 +33,10 @@ const unclosedComment = /<!--[\s\S]*$/
 /** The markers that open list items and quotes, however they are nested. A task box belongs to its list item. */
 const markers = /^(?:(?:>|(?:[-+*]|\d{1,9}[.)])(?=\s|$)(?:\s+\[[ xX]\](?=\s|$))?)\s*)*/
 
-/** A line that opens or closes a fenced code block. Three tildes are asked for, as `~{3,}.*` takes quadratic time. */
+/**
+ * A line that opens or closes a fenced code block. It asks for three tildes and not for three or more, which would take
+ * quadratic time on a long run of them before a line separator, where `.` stops.
+ */
 const codeFence = /^(?:`{3,}[^`]*|~{3}.*)$/
 
 /** The parser's own rules for a line that draws a horizontal rule and for one that defines a link. Neither is shown. */
