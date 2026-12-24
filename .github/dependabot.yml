@@ -12,8 +12,23 @@ updates:
       include: scope
     labels: [dependencies]
     groups:
+      # Effect and its packages are released together and pinned to one version.
+      effect:
+        patterns: ["effect", "@effect/platform-bun", "@effect/sql-sqlite-bun", "@effect/vitest"]
+      # @effect/tsgo checks types with its own build of TypeScript, so the two move together.
       tooling:
-        patterns: ["@commitlint/*", "lefthook", "oxfmt", "oxlint", "oxlint-tsgolint", "typescript"]
+        patterns:
+          [
+            "@commitlint/*",
+            "@effect/tsgo",
+            "knip",
+            "lefthook",
+            "oxfmt",
+            "oxlint",
+            "oxlint-tsgolint",
+            "typescript",
+            "vitest"
+          ]
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
