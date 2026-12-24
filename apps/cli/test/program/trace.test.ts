@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
 import * as Option from "effect/Option"
 import * as Path from "effect/Path"
+import * as PlatformError from "effect/PlatformError"
 import * as Sink from "effect/Sink"
 import * as Stdio from "effect/Stdio"
 import * as Stream from "effect/Stream"
@@ -73,8 +74,8 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
         yield* nightshift(port, ["run", "list"])
 
         // Every way of failing: a refused brief, a file that cannot be read, a text that cannot be kept, a text that
-        // lacks its id, a defect of a command while it reads and while it writes, a defect inside each request of the
-        // client and, on a server of its own, a defect of each handler.
+        // lacks its id, a defect of a command while it reads and while it writes, a failed write, a defect inside each
+        // request of the client and, on a server of its own, a defect of each handler.
         yield* nightshift(port, ["run", "create", lacking])
         yield* nightshift(port, ["run", "create", path.join(folder, "missing.md")])
         yield* nightshift(port, ["run", "message", "1", `${marker}\uD800`])
@@ -82,6 +83,14 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
         yield* nightshift(port, ["run", "message", marker])
         yield* nightshift(port, ["run", "message", "1", "--file", "-"], { stdin: Stream.die(new Error(marker)) })
         yield* nightshift(port, ["run", "show", "1"], { stdout: () => Sink.die(new Error(marker)) })
+        // A write that fails for another reason than a reader that stopped, here for a full disk.
+        const full = PlatformError.systemError({
+          _tag: "Unknown",
+          module: "Stdio",
+          method: "stdout",
+          cause: Object.assign(new Error(marker), { code: "ENOSPC" })
+        })
+        yield* nightshift(port, ["run", "show", "1"], { stdout: () => Sink.fail(full) })
         // The client names the span of a request with this function, inside the request.
         for (const args of [
           ["run", "create", file],
@@ -145,8 +154,8 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
         new Input.Unreadable().message,
         new Input.NotUtf8().message,
         `That is not the id of a run, so look for it with "nightshift run list".`,
-        // The two defects of a command, then the four of the client.
-        ...Array.makeBy(6, () => new Unforeseen.Unforeseen().message),
+        // The two defects of a command, the failed write, then the four defects of the client.
+        ...Array.makeBy(7, () => new Unforeseen.Unforeseen().message),
         foreign,
         foreign,
         foreign,
