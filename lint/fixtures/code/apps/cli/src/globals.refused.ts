@@ -22,3 +22,8 @@ export const clock = () => performance.now() // expect: eslint(no-restricted-glo
 export const calendar = () => Temporal.Now.instant() // expect: eslint(no-restricted-globals)
 export const required = (): unknown => require("node:fs") // expect: eslint(no-restricted-globals)
 export const fromModule = (): unknown => module.require("node:fs") // expect: eslint(no-restricted-globals)
+export const reported = () => reportError(1) // expect: eslint(no-restricted-globals)
+export const asked = () => prompt("refused") // expect: eslint(no-restricted-globals)
+export const alerted = () => alert("refused") // expect: eslint(no-restricted-globals)
+export const confirmed = () => confirm("refused") // expect: eslint(no-restricted-globals)
+export const socket = () => new WebSocket("ws://127.0.0.1") // expect: eslint(no-restricted-globals)

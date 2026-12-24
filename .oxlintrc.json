@@ -67,6 +67,8 @@
           {
             // global, self and window are other names of the global object. checkGlobalObject does not look through global.
             // require and module.require both load a module past every import rule.
+            // reportError writes to standard error past the console, prompt, alert and confirm wait for standard input,
+            // and a WebSocket connects out without the HTTP client.
             "globals": [
               "Promise",
               "Date",
@@ -90,7 +92,12 @@
               "performance",
               "Temporal",
               "require",
-              "module"
+              "module",
+              "reportError",
+              "prompt",
+              "alert",
+              "confirm",
+              "WebSocket"
             ],
             "checkGlobalObject": true
           }
