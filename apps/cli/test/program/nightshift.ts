@@ -1,7 +1,7 @@
 /**
- * The real program for a test: a port and a folder of its own, a command that is run, alone or in a shell, a server that
- * is stopped with the test, a client that sends a request exactly as it is written, and something else that listens on a
- * port.
+ * The real program for a test: a port and a folder of its own, files to send, a command that is run, alone or in a shell,
+ * what it prints, a server that is stopped with the test, a client that sends a request exactly as it is written, and
+ * something else that listens on a port.
  */
 import { assert } from "@effect/vitest"
 import * as Effect from "effect/Effect"
@@ -34,6 +34,21 @@ export const newFolder = Effect.gen(function* () {
   return yield* fileSystem.realPath(yield* fileSystem.makeTempDirectoryScoped({ prefix: "nightshift-program-" }))
 })
 
+export const bytes = (text: string) => new TextEncoder().encode(text)
+
+/** A folder for the files of a test, and a way to write one into it. */
+export const files = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const folder = yield* newFolder
+  const write = (name: string, content: string | Uint8Array) => {
+    const file = path.join(folder, name)
+    const written = typeof content === "string" ? bytes(content) : content
+    return Effect.as(fileSystem.writeFile(file, written), file)
+  }
+  return { folder, write }
+})
+
 /** A port and a data folder of the test's own. The folder does not exist yet. */
 export const settings = Effect.gen(function* () {
   const path = yield* Path.Path
@@ -41,6 +56,12 @@ export const settings = Effect.gen(function* () {
   const home = path.join(yield* newFolder, "data")
   return { port, home, env: { NIGHTSHIFT_PORT: String(port), NIGHTSHIFT_HOME: home } }
 })
+
+/** Each command of a test is a program of its own, so a test with many of them takes longer than most. */
+export const manyPrograms = 30_000
+
+/** How a command ends that does what it was asked and says this. */
+export const printed = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" })
 
 /** Runs the program in a folder of its own, with these bytes as its standard input. */
 export const run = (env: Record<string, string | undefined>, args: ReadonlyArray<string>, input?: Uint8Array) =>

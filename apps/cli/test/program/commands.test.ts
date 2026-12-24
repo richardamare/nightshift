@@ -1,18 +1,12 @@
 import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
 import * as Option from "effect/Option"
-import * as Path from "effect/Path"
 import type * as Net from "node:net"
 import * as Client from "@/client/Client.ts"
 import * as Nightshift from "./nightshift.ts"
 
 const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
-
-const bytes = (text: string) => new TextEncoder().encode(text)
-
-const printed = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" })
 
 const noSection = (section: string) =>
   `The brief has no "${section}" section. Put "# ${section}" alone on its own line, with the text under it.`
@@ -31,22 +25,6 @@ const oneOfTwo = "Give the message either as a text or with --file, one of the t
 
 /** Answers a request as another program would. */
 const answering = (socket: Net.Socket) => socket.end(Nightshift.answer("200 OK", "text/plain", "hello"))
-
-/** Each command of a test is a program of its own, so a test with many of them takes longer than most. */
-const manyPrograms = 30_000
-
-/** A folder for the files of a test. */
-const files = Effect.gen(function* () {
-  const fileSystem = yield* FileSystem.FileSystem
-  const path = yield* Path.Path
-  const folder = yield* Nightshift.newFolder
-  const write = (name: string, content: string | Uint8Array) => {
-    const file = path.join(folder, name)
-    const written = typeof content === "string" ? bytes(content) : content
-    return Effect.as(fileSystem.writeFile(file, written), file)
-  }
-  return { folder, write }
-})
 
 /**
  * A server of the test's own, and the commands that are sent to it. The data folder of the commands cannot be made, so
@@ -71,7 +49,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
     () =>
       Effect.gen(function* () {
         const { run } = yield* serving
-        const { write } = yield* files
+        const { write } = yield* Nightshift.files
         // A byte order mark, Windows line endings, accents, a code block and no final newline.
         const first = "\uFEFF# Goal\r\nPřehled účtů 🧾\r\n\r\n```\r\n  code\r\n```\r\n# Done when\r\nno final newline"
         // Longer than a pipe holds, so all of it has to be written before the program ends.
@@ -79,24 +57,33 @@ layer(BunServices.layer)("nightshift run", (it) => {
         const fromFile = "\uFEFFfrom a file\r\nwith no final newline"
         const fromInput = "  from standard input\n"
 
-        assert.deepStrictEqual(yield* run(["run", "list"]), printed("No runs yet.\n"))
-        assert.deepStrictEqual(yield* run(["run", "create", yield* write("first.md", first)]), printed("1\n"))
-        assert.deepStrictEqual(yield* run(["run", "show", "1"]), printed(first))
+        assert.deepStrictEqual(yield* run(["run", "list"]), Nightshift.printed("No runs yet.\n"))
+        assert.deepStrictEqual(
+          yield* run(["run", "create", yield* write("first.md", first)]),
+          Nightshift.printed("1\n")
+        )
+        assert.deepStrictEqual(yield* run(["run", "show", "1"]), Nightshift.printed(first))
         const alone = yield* run(["run", "list"])
-        assert.deepStrictEqual(alone, printed(`1  ${times(alone.stdout)[0]}  Přehled účtů 🧾\n`))
+        assert.deepStrictEqual(alone, Nightshift.printed(`1  ${times(alone.stdout)[0]}  Přehled účtů 🧾\n`))
 
-        assert.deepStrictEqual(yield* run(["run", "create", yield* write("second.md", second)]), printed("2\n"))
-        assert.deepStrictEqual(yield* run(["run", "show", "2"]), printed(second))
+        assert.deepStrictEqual(
+          yield* run(["run", "create", yield* write("second.md", second)]),
+          Nightshift.printed("2\n")
+        )
+        assert.deepStrictEqual(yield* run(["run", "show", "2"]), Nightshift.printed(second))
         const both = yield* run(["run", "list"])
         const [newer, older] = times(both.stdout)
-        assert.deepStrictEqual(both, printed(`2  ${newer}  Export invoices.\n1  ${older}  Přehled účtů 🧾\n`))
+        assert.deepStrictEqual(
+          both,
+          Nightshift.printed(`2  ${newer}  Export invoices.\n1  ${older}  Přehled účtů 🧾\n`)
+        )
 
         const file = yield* write("message.txt", fromFile)
-        const saved = printed("Saved.\n")
+        const saved = Nightshift.printed("Saved.\n")
         assert.deepStrictEqual(yield* run(["run", "message", "1", "first"]), saved)
         assert.deepStrictEqual(yield* run(["run", "message", "1", "--", "--help"]), saved)
         assert.deepStrictEqual(yield* run(["run", "message", "1", "--file", file]), saved)
-        assert.deepStrictEqual(yield* run(["run", "message", "1", "--file", "-"], bytes(fromInput)), saved)
+        assert.deepStrictEqual(yield* run(["run", "message", "1", "--file", "-"], Nightshift.bytes(fromInput)), saved)
 
         const shown = yield* run(["run", "show", "1"])
         const sent = ["first", "--help", fromFile, fromInput]
@@ -104,10 +91,12 @@ layer(BunServices.layer)("nightshift run", (it) => {
         assert.strictEqual(after.length, sent.length)
         assert.deepStrictEqual(
           shown,
-          printed([first, ...sent.map((text, index) => `--- message, ${after[index]} ---\n${text}`)].join("\n"))
+          Nightshift.printed(
+            [first, ...sent.map((text, index) => `--- message, ${after[index]} ---\n${text}`)].join("\n")
+          )
         )
       }),
-    manyPrograms
+    Nightshift.manyPrograms
   )
 
   it.effect(
@@ -115,17 +104,17 @@ layer(BunServices.layer)("nightshift run", (it) => {
     () =>
       Effect.gen(function* () {
         const { env, run } = yield* serving
-        const { write } = yield* files
+        const { write } = yield* Nightshift.files
         // Longer than a pipe holds, as the brief and as the line of the list, so writing is not over when head is.
         const long = `# Goal\n${"x".repeat(1_000_000)}\n# Done when\ny\n`
-        assert.deepStrictEqual(yield* run(["run", "create", yield* write("long.md", long)]), printed("1\n"))
+        assert.deepStrictEqual(yield* run(["run", "create", yield* write("long.md", long)]), Nightshift.printed("1\n"))
         const head = (args: ReadonlyArray<string>) =>
           Nightshift.inShell(env, `"$@" | head -c 6; exit "\${PIPESTATUS[0]}"`, args)
 
-        assert.deepStrictEqual(yield* head(["run", "show", "1"]), printed("# Goal"))
-        assert.deepStrictEqual(yield* head(["run", "list"]), printed("1  202"))
+        assert.deepStrictEqual(yield* head(["run", "show", "1"]), Nightshift.printed("# Goal"))
+        assert.deepStrictEqual(yield* head(["run", "list"]), Nightshift.printed("1  202"))
       }),
-    manyPrograms
+    Nightshift.manyPrograms
   )
 
   it.effect(
@@ -133,7 +122,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
     () =>
       Effect.gen(function* () {
         const { run, fails } = yield* serving
-        const { write } = yield* files
+        const { write } = yield* Nightshift.files
         const refused = [
           ["nothing of the two\n", `${noSection("Goal")}\n${noSection("Done when")}`],
           ["# Goal\nExport invoices.\n", noSection("Done when")],
@@ -145,9 +134,9 @@ layer(BunServices.layer)("nightshift run", (it) => {
         for (const [text, sentences] of refused) {
           yield* fails(["run", "create", yield* write("refused.md", text)], sentences)
         }
-        assert.deepStrictEqual(yield* run(["run", "list"]), printed("No runs yet.\n"))
+        assert.deepStrictEqual(yield* run(["run", "list"]), Nightshift.printed("No runs yet.\n"))
       }),
-    manyPrograms
+    Nightshift.manyPrograms
   )
 
   it.effect(
@@ -155,9 +144,12 @@ layer(BunServices.layer)("nightshift run", (it) => {
     () =>
       Effect.gen(function* () {
         const { env, run, fails } = yield* serving
-        const { folder, write } = yield* files
-        assert.deepStrictEqual(yield* run(["run", "create", yield* write("brief.md", brief)]), printed("1\n"))
-        const latin = yield* write("latin.md", new Uint8Array([...bytes(brief), 0xe8]))
+        const { folder, write } = yield* Nightshift.files
+        assert.deepStrictEqual(
+          yield* run(["run", "create", yield* write("brief.md", brief)]),
+          Nightshift.printed("1\n")
+        )
+        const latin = yield* write("latin.md", new Uint8Array([...Nightshift.bytes(brief), 0xe8]))
         const spaces = yield* write("spaces.txt", " \n")
         const missing = `${folder}/missing.md`
 
@@ -186,9 +178,9 @@ layer(BunServices.layer)("nightshift run", (it) => {
         }
         yield* fails(["run", "message", "1"], oneOfTwo)
         yield* fails(["run", "message", "1", "text", "--file", spaces], oneOfTwo)
-        assert.deepStrictEqual(yield* run(["run", "show", "1"]), printed(brief))
+        assert.deepStrictEqual(yield* run(["run", "show", "1"]), Nightshift.printed(brief))
       }),
-    manyPrograms
+    Nightshift.manyPrograms
   )
 
   it.effect(
@@ -204,7 +196,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
         // All of standard error, so no sentence of ours stands in it.
         assert.strictEqual(stderr, "\nERROR\n  Unrecognized flag: --bogus in command nightshift run show\n")
       }),
-    manyPrograms
+    Nightshift.manyPrograms
   )
 
   it.effect(
@@ -212,7 +204,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
     () =>
       Effect.gen(function* () {
         const { env } = yield* Nightshift.settings
-        const { write } = yield* files
+        const { write } = yield* Nightshift.files
         const create = ["run", "create", yield* write("brief.md", brief)]
         const on = (port: number) => ({ ...env, NIGHTSHIFT_PORT: String(port) })
         yield* Nightshift.fails(on(80), create, "NIGHTSHIFT_PORT must be a whole number from 1024 to 65535.")
@@ -226,7 +218,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
           new Client.NoAnswer({ look: Option.some("nightshift run list") }).message
         )
       }),
-    manyPrograms
+    Nightshift.manyPrograms
   )
 
   it.effect(
@@ -234,7 +226,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
     () =>
       Effect.gen(function* () {
         const { env } = yield* serving
-        const { write } = yield* files
+        const { write } = yield* Nightshift.files
         let asked = 0
         const port = yield* Nightshift.listening((socket) => {
           asked += 1
@@ -251,12 +243,15 @@ layer(BunServices.layer)("nightshift run", (it) => {
         }
         const file = yield* write("brief.md", brief)
 
-        assert.deepStrictEqual(yield* Nightshift.run(proxied, ["run", "create", file]), printed("1\n"))
-        assert.deepStrictEqual(yield* Nightshift.run(proxied, ["run", "message", "1", "x"]), printed("Saved.\n"))
+        assert.deepStrictEqual(yield* Nightshift.run(proxied, ["run", "create", file]), Nightshift.printed("1\n"))
+        assert.deepStrictEqual(
+          yield* Nightshift.run(proxied, ["run", "message", "1", "x"]),
+          Nightshift.printed("Saved.\n")
+        )
         assert.strictEqual((yield* Nightshift.run(proxied, ["run", "show", "1"])).exitCode, 0)
         assert.strictEqual((yield* Nightshift.run(proxied, ["run", "list"])).exitCode, 0)
         assert.strictEqual(asked, 0)
       }),
-    manyPrograms
+    Nightshift.manyPrograms
   )
 })
