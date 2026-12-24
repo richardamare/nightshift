@@ -1,7 +1,8 @@
 /**
- * Refuses the comments that would switch a check off without saying which one and why, in every code file that Git
- * tracks or would track. It runs apart from oxlint, because one blanket disable comment silences every rule of oxlint in
- * its file, a rule about such comments included.
+ * Refuses what would switch a check off unexplained, in every code file that Git tracks or would track: a disable
+ * comment of oxlint that does not name its rules and give a reason, and every Effect diagnostics directive. It runs apart
+ * from oxlint, because one blanket disable comment silences every rule of oxlint in its file, a rule about such comments
+ * included.
  */
 import * as BunRuntime from "@effect/platform-bun/BunRuntime"
 import * as BunServices from "@effect/platform-bun/BunServices"
@@ -9,10 +10,9 @@ import * as Console from "effect/Console"
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
-import * as ChildProcess from "effect/process/ChildProcess"
 import * as Runtime from "effect/Runtime"
-import * as Stream from "effect/Stream"
 import * as OxcParser from "oxc-parser"
+import * as Repository from "./repository.ts"
 
 /**
  * The Effect type check obeys this text wherever it stands, in a string as much as in a comment. The @ is escaped, so
@@ -56,35 +56,18 @@ const check = (file: string, source: string): ReadonlyArray<Problem> => {
   return [...unparsed, ...unexplained, ...effectOff]
 }
 
-class GitFailed extends Data.TaggedError("GitFailed")<{ readonly exitCode: number }> {}
-
 /** Ends the program with exit code 1 after the problems are printed, without a report of the error itself. */
 class Refused extends Data.TaggedError("Refused") {
   override readonly [Runtime.errorReported] = false
 }
 
-const codeFiles = Effect.gen(function* () {
-  const git = yield* ChildProcess.make("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
-    stderr: "inherit"
-  })
-  const [listed, exitCode] = yield* Effect.all([Stream.mkString(Stream.decodeText(git.stdout)), git.exitCode], {
-    concurrency: "unbounded"
-  })
-  if (exitCode !== 0) return yield* new GitFailed({ exitCode })
-  // The examples in lint/fixtures hold refused comments on purpose.
-  return listed.split("\0").filter((file) => /\.[cm]?[jt]sx?$/.test(file) && !file.startsWith("lint/fixtures/"))
-})
-
 const program = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem
-  const files = yield* codeFiles
-  const found = yield* Effect.forEach(files, (file) =>
-    Effect.gen(function* () {
-      // Git still lists a file that was deleted and not yet staged.
-      if (!(yield* fileSystem.exists(file))) return []
-      const source = yield* fileSystem.readFileString(file)
-      return check(file, source).map(({ line, message }) => `${file}:${line}: ${message}`)
-    })
+  const code = (yield* Repository.files(".")).filter((file) => /\.[cm]?[jt]sx?$/.test(file))
+  const found = yield* Effect.forEach(code, (file) =>
+    Effect.map(fileSystem.readFileString(file), (source) =>
+      check(file, source).map(({ line, message }) => `${file}:${line}: ${message}`)
+    )
   )
   const problems = found.flat()
   return yield* problems.length === 0
@@ -92,4 +75,4 @@ const program = Effect.gen(function* () {
     : Console.error(problems.join("\n")).pipe(Effect.andThen(Effect.fail(new Refused())))
 })
 
-program.pipe(Effect.scoped, Effect.provide(BunServices.layer), BunRuntime.runMain)
+program.pipe(Effect.provide(BunServices.layer), BunRuntime.runMain)

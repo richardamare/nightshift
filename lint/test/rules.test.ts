@@ -1,6 +1,7 @@
 /**
- * Runs the real tools, with the repository's own configuration, over the examples in lint/fixtures. Each refused line
- * names its rule in a comment, so a rule that reports less or more than the examples say fails the test.
+ * Runs the real tools, with the repository's own configuration, over the examples in lint/fixtures. Each refused line of
+ * the code examples names its rule in a comment, so a rule that reports less or more than the examples say fails the
+ * test.
  */
 import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
@@ -9,9 +10,8 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
-import * as ChildProcess from "effect/process/ChildProcess"
 import * as Schema from "effect/Schema"
-import * as Stream from "effect/Stream"
+import * as Repository from "../repository.ts"
 
 /** What the code examples are checked with, at the same paths as in the repository. */
 const configuration = [
@@ -23,6 +23,7 @@ const configuration = [
   "commitlint.config.ts",
   "lint/directives.ts",
   "lint/plugin.ts",
+  "lint/repository.ts",
   "lint/rules",
   "package.json",
   "tsconfig.json",
@@ -69,21 +70,6 @@ const decodeKnip = Schema.decodeUnknownEffect(
 
 const isCode = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file)
 
-const run = (folder: string, command: ReadonlyArray<string>) =>
-  Effect.gen(function* () {
-    const [program = "", ...args] = command
-    const child = yield* ChildProcess.make(program, args, { cwd: folder })
-    const [stdout, stderr, exitCode] = yield* Effect.all(
-      [
-        Stream.mkString(Stream.decodeText(child.stdout)),
-        Stream.mkString(Stream.decodeText(child.stderr)),
-        child.exitCode
-      ],
-      { concurrency: "unbounded" }
-    )
-    return { stdout, stderr, exitCode }
-  }).pipe(Effect.scoped)
-
 /** A temporary copy of parts of the repository with examples laid over it and the installed packages linked in. */
 const makeTree = (root: string, parts: ReadonlyArray<string>, examples: string) =>
   Effect.gen(function* () {
@@ -98,7 +84,7 @@ const makeTree = (root: string, parts: ReadonlyArray<string>, examples: string) 
     for (const modules of ["node_modules", "apps/cli/node_modules"]) {
       yield* fileSystem.symlink(path.join(root, modules), path.join(folder, modules))
     }
-    yield* run(folder, ["git", "init", "--quiet"])
+    yield* Repository.run(folder, ["git", "init", "--quiet"])
     return folder
   })
 
@@ -135,18 +121,16 @@ const runTools = Effect.gen(function* () {
   const oxlintJson = ["bun", "run", ...oxlintCommand, "--format", "json"]
 
   // The real tree is clean, so it is the accepted example of the unused check.
-  const tracked = yield* run(root, ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
-  const real = tracked.stdout.split("\0").filter((file) => file !== "" && !file.startsWith("lint/fixtures/"))
-  const unused = yield* makeTree(root, real, "unused")
+  const unused = yield* makeTree(root, yield* Repository.files(root), "unused")
 
   const [oxlint, directives, typecheck, knip, warningOnly] = yield* Effect.all(
     [
-      run(code, oxlintJson),
-      run(code, directivesCommand),
-      run(code, ["bun", "run", "typecheck", "--pretty", "false"]),
-      run(unused, ["bun", "run", "unused", "--reporter", "json"]),
+      Repository.run(code, oxlintJson),
+      Repository.run(code, directivesCommand),
+      Repository.run(code, ["bun", "run", "typecheck", "--pretty", "false"]),
+      Repository.run(unused, ["bun", "run", "unused", "--reporter", "json"]),
       // The same command over one example that only has a warning.
-      run(
+      Repository.run(
         code,
         oxlintJson.map((argument) => (argument === "." ? "apps/cli/src/unneeded-disable.refused.ts" : argument))
       )

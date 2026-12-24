@@ -58,7 +58,7 @@
         "no-restricted-globals": [
           "error",
           {
-            // global, self and window are listed because checkGlobalObject does not follow global.
+            // global, self and window are other names of the global object. checkGlobalObject does not look through global.
             "globals": [
               "Promise",
               "Date",

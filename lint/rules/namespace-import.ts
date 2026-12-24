@@ -1,4 +1,7 @@
-/** Every import is `import * as Name from "..."`, so each use of a name says which module it comes from. */
+/**
+ * Every import is `import * as Name from "..."`, so each use of a name says which module it comes from. The options name
+ * the exceptions.
+ */
 import * as Schema from "effect/Schema"
 import type * as Rule from "./Rule.ts"
 
