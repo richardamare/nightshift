@@ -23,6 +23,7 @@ updates:
             "@effect/tsgo",
             "knip",
             "lefthook",
+            "oxc-parser",
             "oxfmt",
             "oxlint",
             "oxlint-tsgolint",
