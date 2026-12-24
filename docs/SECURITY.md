@@ -1,6 +1,19 @@
 # Security
 
-**Status: proposed.** Nothing here is built. This document separates what the server will enforce from what an agent is only asked to do. Treat every instruction to an agent as something that can fail.
+**Status: proposed, except [the server that exists](#the-server-that-exists).** That part says what protects the small server that is built. The rest separates what the full server will enforce from what an agent is only asked to do. Treat every instruction to an agent as something that can fail.
+
+## The server that exists
+
+**There is no sign-in yet. Every program and every user on this computer that can reach the port can read and write all runs.**
+
+- The server listens on `127.0.0.1` only, so another computer cannot connect to it.
+- It answers 403, whatever the path, to a request whose `Host` is not exactly `127.0.0.1:<port>`, and to one with an `Origin` or a `Sec-Fetch-Site` header, whatever its value. A web page in your browser can send requests to your own computer, and browsers mark them with these headers, also for an image or a link, which could otherwise tell which run ids exist. The check of `Host` stops a page whose own name was pointed at `127.0.0.1`. **Unchecked:** the guard is tested with requests written by hand, not with a browser.
+- These checks are against web pages. They stop no program, which writes the headers it likes.
+- The commands send to whatever listens on the port. Another program that takes the port first receives the briefs and messages, and `nightshift serve` then says that the port is in use.
+- The commands connect directly, ignore a proxy that the environment names and follow no redirect, so neither can send a brief elsewhere.
+- A data folder that Nightshift creates is readable by its owner only. A folder that exists already keeps its permissions, and the database files get the usual permissions of new files. The database relies on its folder.
+- Briefs and messages are stored as plain text, in `nightshift.db` and in the files SQLite keeps beside it. Do not put a secret in one.
+- What the server logs holds no text of a brief or message.
 
 ## What we protect
 
