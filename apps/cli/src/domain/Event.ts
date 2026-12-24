@@ -6,7 +6,7 @@ import * as RunId from "./RunId.ts"
 
 const happened = { runId: RunId.RunId, at: Schema.DateTimeUtcFromString }
 
-const RunCreated = Schema.Struct({ kind: Schema.Literal("run_created"), ...happened, brief: Brief.Brief })
+export const RunCreated = Schema.Struct({ kind: Schema.Literal("run_created"), ...happened, brief: Brief.Brief })
 
 export type RunCreated = typeof RunCreated.Type
 
