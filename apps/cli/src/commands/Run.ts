@@ -33,7 +33,7 @@ class TextOrFile extends Schema.TaggedError<TextOrFile, { readonly brand: unique
 const given = Effect.fnUntraced(function* (text: Option.Option<string>, file: Option.Option<string>) {
   if (Option.isSome(text) && Option.isNone(file)) return yield* Input.argument(text.value)
   if (Option.isNone(text) && Option.isSome(file)) {
-    return yield* file.value === "-" ? Input.standardInput : Input.file(file.value)
+    return yield* file.value === "-" ? Input.stdin : Input.file(file.value)
   }
   return yield* new TextOrFile()
 })

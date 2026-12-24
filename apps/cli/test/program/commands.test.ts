@@ -19,7 +19,7 @@ const unreadable = "The file cannot be read, so check its path."
 
 const notUtf8 = "The text is not valid UTF-8, so it cannot be kept unchanged: save it as UTF-8 and send it again."
 
-const inputUnreadable = "Standard input cannot be read, so pipe the text into it or redirect a file into it."
+const stdinUnreadable = "Standard input cannot be read, so pipe the text into it or redirect a file into it."
 
 const replacedBytes =
   "The argument holds U+FFFD, which takes the place of bytes that are not UTF-8, so send the text with --file."
@@ -189,7 +189,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
           assert.deepStrictEqual(yield* Nightshift.inShell(env, line, ["run", "message", "1", "--file", "-"]), {
             exitCode: 1,
             stdout: "",
-            stderr: `${inputUnreadable}\n`
+            stderr: `${stdinUnreadable}\n`
           })
         }
         yield* fails(["run", "message", "1"], oneOfTwo)

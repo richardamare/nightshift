@@ -33,8 +33,8 @@ export class ReplacedBytes extends Schema.TaggedError<ReplacedBytes, { readonly 
   }
 }
 
-class InputUnreadable extends Schema.TaggedError<InputUnreadable, { readonly brand: unique symbol }>()(
-  "InputUnreadable",
+class StdinUnreadable extends Schema.TaggedError<StdinUnreadable, { readonly brand: unique symbol }>()(
+  "StdinUnreadable",
   {}
 ) {
   override get message(): Sentence.Sentence {
@@ -62,14 +62,14 @@ export const file = (path: string) =>
   })
 
 /** All of standard input, up to its end. One that is closed has ended already. */
-export const standardInput = Effect.gen(function* () {
+export const stdin = Effect.gen(function* () {
   const stdio = yield* Stdio.Stdio
   const bytes = yield* stdio.stdin.pipe(
     Stream.mkUint8Array,
-    Effect.mapError(() => new InputUnreadable()),
+    Effect.mapError(() => new StdinUnreadable()),
     // Bun throws, in place of an error of the stream, when the input is a folder. What it throws has the system's code.
     Effect.catchDefect((defect) =>
-      Predicate.hasProperty(defect, "code") ? Effect.fail(new InputUnreadable()) : Effect.die(defect)
+      Predicate.hasProperty(defect, "code") ? Effect.fail(new StdinUnreadable()) : Effect.die(defect)
     )
   )
   return yield* kept(Utf8.decode(bytes))

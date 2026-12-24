@@ -10,10 +10,9 @@ import type * as Sentence from "@/lib/Sentence.ts"
 const ports = { minimum: 1024, maximum: 65535 } as const
 
 /** A setting whose value cannot be used. */
-export class SettingWrong extends Schema.TaggedError<SettingWrong, { readonly brand: unique symbol }>()(
-  "SettingWrong",
-  { setting: Schema.Literals(["NIGHTSHIFT_PORT", "NIGHTSHIFT_HOME"]) }
-) {
+export class Wrong extends Schema.TaggedError<Wrong, { readonly brand: unique symbol }>()("SettingWrong", {
+  setting: Schema.Literals(["NIGHTSHIFT_PORT", "NIGHTSHIFT_HOME"])
+}) {
   override get message(): Sentence.Sentence {
     return this.setting === "NIGHTSHIFT_PORT"
       ? `NIGHTSHIFT_PORT must be a whole number from ${ports.minimum} to ${ports.maximum}.`
@@ -24,7 +23,7 @@ export class SettingWrong extends Schema.TaggedError<SettingWrong, { readonly br
 /** The port of the server: `NIGHTSHIFT_PORT`, or 4747. */
 export const port = Config.schema(Schema.Int.check(Schema.isBetween(ports)), "NIGHTSHIFT_PORT").pipe(
   Config.withDefault(4747),
-  Effect.mapError(() => new SettingWrong({ setting: "NIGHTSHIFT_PORT" }))
+  Effect.mapError(() => new Wrong({ setting: "NIGHTSHIFT_PORT" }))
 )
 
 /**
@@ -39,4 +38,4 @@ export const home = Effect.gen(function* () {
     onSome: Effect.succeed
   })
   return path.resolve(folder)
-}).pipe(Effect.mapError(() => new SettingWrong({ setting: "NIGHTSHIFT_HOME" })))
+}).pipe(Effect.mapError(() => new Wrong({ setting: "NIGHTSHIFT_HOME" })))
