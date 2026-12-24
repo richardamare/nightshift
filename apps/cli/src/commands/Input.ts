@@ -24,7 +24,7 @@ export class NotUtf8 extends Schema.TaggedError<NotUtf8, { readonly brand: uniqu
   }
 }
 
-export class ReplacedBytes extends Schema.TaggedError<ReplacedBytes, { readonly brand: unique symbol }>()(
+class ReplacedBytes extends Schema.TaggedError<ReplacedBytes, { readonly brand: unique symbol }>()(
   "ReplacedBytes",
   {}
 ) {
