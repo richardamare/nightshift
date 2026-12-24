@@ -219,7 +219,7 @@ The API is typed with Effect HttpApi. People, leads, and runners have separate t
 
 ## Build order
 
-Each step can be proven alone. The proofs A to D are in [Product](PRODUCT.md#when-the-first-version-is-done).
+A step here is an increment of Nightshift, not the Step of a run in [Words and states](#words-and-states). Each step can be proven alone. The proofs A to D are in [Product](PRODUCT.md#when-the-first-version-is-done).
 
 | #   | Step                                                                       | Proven by                                                            |
 | --- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
