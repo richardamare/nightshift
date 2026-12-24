@@ -82,8 +82,8 @@ const proseLines = (token: Marked.Token): ReadonlyArray<string> => {
 
 /**
  * The lines of a block that say something. Blank lines, sub-headings, HTML comments, code fences and list or quote
- * markers with nothing after them say nothing. In a code block at the top level every other line is code, comments and
- * markers included.
+ * markers with nothing after them say nothing. A code block at the top level is taken as code: each of its lines that is
+ * not blank counts, comments and markers included.
  */
 const textLines = (token: Marked.Token): ReadonlyArray<string> =>
   Option.match(asCodeBlock(token), {
@@ -137,7 +137,7 @@ export const accept = (text: Text.Text): Result.Result<Brief, BriefIncomplete> =
   })
 }
 
-/** The first line with text under `Goal`. A stored brief is not checked again when it is read, so it may have none. */
+/** The first line under `Goal` that says something. A stored brief is not checked again when it is read, so it may have none. */
 export const goal = (brief: Brief): Option.Option<Text.Text> =>
   linesUnder(blocks(brief), "Goal").pipe(
     Option.flatMap(Array.head),

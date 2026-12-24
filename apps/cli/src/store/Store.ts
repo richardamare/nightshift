@@ -37,7 +37,7 @@ type DatabaseError =
   | DrizzleErrors.MigratorInitError
   | Schema.SchemaError
 
-/** SQLite's own message, which names a table or a constraint and no value of a row. */
+/** SQLite's own message, which says what failed and repeats no value that was given to the statement. */
 const sqliteMessage = (error: unknown): string =>
   SqlError.isSqlError(error) && Predicate.isError(error.reason.cause)
     ? error.reason.cause.message
@@ -103,8 +103,8 @@ export const make = Effect.gen(function* () {
   const path = yield* Path.Path
   const migrationsFolder = yield* Effect.orDie(path.fromFileUrl(new URL("../../migrations", import.meta.url)))
 
-  // Both settings belong to the connection, so each open sets them. With them a commit is on the disk before it ends,
-  // on macOS also past the disk's own cache.
+  // Both settings belong to the connection, so each open sets them. With them SQLite has a commit written to the disk
+  // before it ends, on macOS also past the disk's own cache. No test cuts the power.
   yield* database(
     Effect.gen(function* () {
       yield* db.run(Drizzle.sql`PRAGMA synchronous = FULL`)

@@ -9,7 +9,7 @@ import * as Message from "./Message.ts"
 import * as RunId from "./RunId.ts"
 import * as Text from "./Text.ts"
 
-/** What a run holds. An answer that carries a run is described by this schema; reading one gives no `Run`. */
+/** What a run holds. Reading the written form by this schema gives these fields and not a `Run`. */
 export const RunFields = Schema.Struct({
   id: RunId.RunId,
   createdAt: Schema.DateTimeUtcFromString,
