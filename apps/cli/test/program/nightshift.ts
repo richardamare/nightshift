@@ -83,6 +83,13 @@ export const inShell = (
     return yield* Repository.run(yield* newFolder, ["bash", "-c", line, "bash", yield* main, ...args], env, input)
   })
 
+/**
+ * What `run show` printed, cut at the line before each message: the brief, then the text of each message. No text of a
+ * test holds such a line.
+ */
+export const shownParts = (stdout: string) =>
+  stdout.split(/\n--- message, \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z ---\n/)
+
 /** Runs the program where it fails and checks that all it says is this sentence, on standard error, with exit code 1. */
 export const fails = (
   env: Record<string, string | undefined>,
@@ -145,7 +152,7 @@ export const start = (options: {
       forceKillAfter: "3 seconds"
     })
     const errors = yield* child.stderr.pipe(Stream.decodeText, Stream.mkString, Effect.forkScoped)
-    const [printed, further] = yield* child.stdout.pipe(
+    const [opening, further] = yield* child.stdout.pipe(
       Stream.decodeText,
       Stream.splitLines,
       Stream.peel(Sink.take<string>(2))
@@ -155,14 +162,16 @@ export const start = (options: {
       Stream.mkString,
       Effect.forkScoped
     )
-    if (printed.length < 2) return yield* Effect.die(new Error(`did not start: ${yield* Fiber.join(errors)}`))
+    if (opening.length < 2) return yield* Effect.die(new Error(`did not start: ${yield* Fiber.join(errors)}`))
+    /** Ends the server as `kill -9` does, which gives it no chance to finish anything, and waits for its end. */
+    const kill = child.kill({ killSignal: "SIGKILL" })
     const stop = (signal: "SIGINT" | "SIGTERM" = "SIGTERM") =>
       Effect.gen(function* () {
         yield* child.kill({ killSignal: signal, forceKillAfter: "3 seconds" })
         const exitCode = yield* child.exitCode
         return { exitCode, stdout: yield* Fiber.join(rest), stderr: yield* Fiber.join(errors) }
       })
-    return { printed, stop }
+    return { printed: opening, stop, kill }
   })
 
 /** What is sent to a server. A header given as `undefined` is left out, `Host` included. */
