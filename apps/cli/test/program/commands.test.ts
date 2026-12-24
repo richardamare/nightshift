@@ -25,6 +25,8 @@ const unreadable = "The file cannot be read, so check its path."
 
 const notUtf8 = "The text is not valid UTF-8, so it cannot be kept unchanged: save it as UTF-8 and send it again."
 
+const inputUnreadable = "Standard input cannot be read, so pipe the text into it or redirect a file into it."
+
 const oneOfTwo = "Give the message either as a text or with --file, one of the two."
 
 /** Answers a request as another program would. */
@@ -153,7 +155,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
     "answers what it cannot do with one sentence",
     () =>
       Effect.gen(function* () {
-        const { run, fails } = yield* serving
+        const { env, run, fails } = yield* serving
         const { folder, write } = yield* files
         assert.deepStrictEqual(yield* run(["run", "create", yield* write("brief.md", brief)]), printed("1\n"))
         const latin = yield* write("latin.md", new Uint8Array([...bytes(brief), 0xe8]))
@@ -175,6 +177,14 @@ layer(BunServices.layer)("nightshift run", (it) => {
         yield* fails(["run", "message", "1", "  "], blank)
         yield* fails(["run", "message", "1", "--file", spaces], blank)
         yield* fails(["run", "message", "1", "--file", "-"], blank, new Uint8Array())
+        // A folder as standard input, and one that is open for writing only.
+        for (const line of [`"$@" < /`, `"$@" 0> /dev/null`]) {
+          assert.deepStrictEqual(yield* Nightshift.inShell(env, line, ["run", "message", "1", "--file", "-"]), {
+            exitCode: 1,
+            stdout: "",
+            stderr: `${inputUnreadable}\n`
+          })
+        }
         yield* fails(["run", "message", "1"], oneOfTwo)
         yield* fails(["run", "message", "1", "text", "--file", spaces], oneOfTwo)
         assert.deepStrictEqual(yield* run(["run", "show", "1"]), printed(brief))
