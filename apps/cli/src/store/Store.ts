@@ -43,7 +43,7 @@ const sqliteMessage = (error: unknown): string =>
     ? error.reason.cause.message
     : "a statement failed"
 
-/** A `SchemaError` quotes the row it could not read, so none of its words are passed on. */
+/** What went wrong, in SQLite's words or in fixed ones, so that nothing a failure says about the data goes on. */
 const reasonOf = (error: DatabaseError): string =>
   Match.valueTags(error, {
     SqlError: sqliteMessage,
