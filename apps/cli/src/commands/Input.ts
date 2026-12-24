@@ -1,0 +1,45 @@
+/**
+ * What a command is given to send: an argument, or the bytes of a file or of standard input. Each becomes a text that
+ * is kept unchanged, or is refused.
+ */
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import type * as Option from "effect/Option"
+import * as Stdio from "effect/Stdio"
+import * as Stream from "effect/Stream"
+import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
+import * as Utf8 from "@/lib/Utf8.ts"
+
+export class Unreadable extends Schema.TaggedError<Unreadable, { readonly brand: unique symbol }>()("Unreadable", {}) {
+  override get message(): Sentence.Sentence {
+    return "The file cannot be read, so check its path."
+  }
+}
+
+export class NotUtf8 extends Schema.TaggedError<NotUtf8, { readonly brand: unique symbol }>()("NotUtf8", {}) {
+  override get message(): Sentence.Sentence {
+    return "The text is not valid UTF-8, so it cannot be kept unchanged: save it as UTF-8 and send it again."
+  }
+}
+
+const kept = (text: Option.Option<Schema.Text>) => Effect.mapError(Effect.fromOption(text), () => new NotUtf8())
+
+const asText = Schema.decodeOption(Schema.Text)
+
+export const argument = (typed: string) => kept(asText(typed))
+
+export const file = (path: string) =>
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem
+    // The platform's error names the path in its message, so it must not be the error that ends a span.
+    const bytes = yield* fileSystem.readFile(path).pipe(Effect.mapError(() => new Unreadable()))
+    return yield* kept(Utf8.decode(bytes))
+  })
+
+/** All of standard input, up to its end. One that is closed has ended already. */
+export const standardInput = Effect.gen(function* () {
+  const stdio = yield* Stdio.Stdio
+  const bytes = yield* stdio.stdin.pipe(Stream.mkUint8Array, Effect.orDie)
+  return yield* kept(Utf8.decode(bytes))
+})

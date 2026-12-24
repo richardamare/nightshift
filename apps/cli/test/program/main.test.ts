@@ -15,7 +15,12 @@ layer(BunServices.layer)("the nightshift program", (it) => {
         assert.strictEqual(help.exitCode, 0, help.stderr)
         assert.include(help.stdout, "nightshift <subcommand>")
         assert.include(help.stdout, "serve")
+        assert.include(help.stdout, "run")
       }
+      // The help of a message says how a text that starts with a dash and a long one are sent.
+      const message = yield* Repository.run(folder, [main, "run", "message", "--help"])
+      assert.include(message.stdout, "Put -- before one that starts with a dash")
+      assert.include(message.stdout, "with --file")
       const version = yield* Repository.run(folder, [main, "--version"])
       assert.strictEqual(version.exitCode, 0, version.stderr)
       assert.include(version.stdout, "0.0.0")

@@ -7,13 +7,14 @@ import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 import * as Runtime from "effect/Runtime"
 import * as Package from "../../package.json"
+import * as Run from "@/commands/Run.ts"
 import * as Serve from "@/commands/Serve.ts"
 import * as Unforeseen from "@/failure/Unforeseen.ts"
 import type * as Sentence from "@/lib/Sentence.ts"
 
 const nightshift = Command.make("nightshift").pipe(
   Command.withDescription("Run long AI coding work."),
-  Command.withSubcommands([Serve.command])
+  Command.withSubcommands([Serve.command, Run.command])
 )
 
 /** Ends the program with exit code 1, without a report of the error itself. */

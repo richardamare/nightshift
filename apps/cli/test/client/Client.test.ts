@@ -5,7 +5,7 @@ import * as Deferred from "effect/Deferred"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as TestClock from "effect/testing/TestClock"
-import * as Net from "node:net"
+import type * as Net from "node:net"
 import * as Client from "@/client/Client.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
@@ -50,29 +50,6 @@ const asking = (port: number, requests = everything) =>
     Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ NIGHTSHIFT_PORT: String(port) }))
   )
 
-/** Something else on a port of its own, which does this with each request until the scope closes. */
-const listening = (onRequest: (socket: Net.Socket) => void) =>
-  Effect.gen(function* () {
-    const port = yield* Nightshift.freePort
-    const sockets: Array<Net.Socket> = []
-    const server = Net.createServer((socket) => {
-      sockets.push(socket)
-      socket.on("error", () => socket.destroy())
-      socket.once("data", () => onRequest(socket))
-    })
-    yield* Effect.acquireRelease(
-      Effect.callback<void>((resume) => {
-        server.listen(port, "127.0.0.1", () => resume(Effect.void))
-      }),
-      () =>
-        Effect.sync(() => {
-          server.close()
-          for (const socket of sockets) socket.destroy()
-        })
-    )
-    return port
-  })
-
 /** Sends the start of an answer and ends the connection before the rest of it. */
 const cut = (status: string) => (socket: Net.Socket) =>
   socket.end(`HTTP/1.1 ${status}\r\ncontent-type: application/json\r\ncontent-length: 99\r\n\r\n{`)
@@ -91,7 +68,7 @@ layer(BunServices.layer)("a request that fails on the way", (it) => {
 
   it.effect("says which command shows what was sent when the connection breaks", () =>
     Effect.gen(function* () {
-      const port = yield* listening((socket) => socket.destroy())
+      const port = yield* Nightshift.listening((socket) => socket.destroy())
 
       assert.deepStrictEqual(yield* asking(port), [
         unsaved("nightshift run list"),
@@ -104,17 +81,17 @@ layer(BunServices.layer)("a request that fails on the way", (it) => {
 
   it.effect("says the same when an answer breaks off in the middle", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* asking(yield* listening(cut("201 Created")), [create]), [
+      assert.deepStrictEqual(yield* asking(yield* Nightshift.listening(cut("201 Created")), [create]), [
         unsaved("nightshift run list")
       ])
-      assert.deepStrictEqual(yield* asking(yield* listening(cut("200 OK")), [show, list]), [unread, unread])
+      assert.deepStrictEqual(yield* asking(yield* Nightshift.listening(cut("200 OK")), [show, list]), [unread, unread])
     })
   )
 
   it.effect("waits 30 seconds for an answer and no longer", () =>
     Effect.gen(function* () {
       const reached = yield* Deferred.make<void>()
-      const port = yield* listening(() => Deferred.doneUnsafe(reached, Effect.void))
+      const port = yield* Nightshift.listening(() => Deferred.doneUnsafe(reached, Effect.void))
       const asked = yield* Effect.forkChild(asking(port, [list]))
       yield* Deferred.await(reached)
 
@@ -134,7 +111,7 @@ layer(BunServices.layer)("a request that fails on the way", (it) => {
     ["no HTTP at all", "hello\r\n\r\n"]
   ] as const)("says that it is no Nightshift server when the answer is %s", ([, written]) =>
     Effect.gen(function* () {
-      const port = yield* listening((socket) => socket.end(written))
+      const port = yield* Nightshift.listening((socket) => socket.end(written))
 
       assert.deepStrictEqual(yield* asking(port), [foreign, foreign, foreign, foreign])
     })

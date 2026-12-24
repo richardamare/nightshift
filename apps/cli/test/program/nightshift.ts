@@ -1,7 +1,8 @@
 /**
- * The real program for a test: a port and a folder of its own, a server that is stopped with the test, and a client that
- * sends a request exactly as it is written.
+ * The real program for a test: a port and a folder of its own, a command that is run, a server that is stopped with the
+ * test, a client that sends a request exactly as it is written, and something else that listens on a port.
  */
+import { assert } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as FileSystem from "effect/FileSystem"
@@ -10,6 +11,7 @@ import * as ChildProcess from "effect/process/ChildProcess"
 import * as Sink from "effect/Sink"
 import * as Stream from "effect/Stream"
 import * as Net from "node:net"
+import * as Repository from "../../../../lint/repository.ts"
 
 /** The path of the program. */
 export const main = Effect.gen(function* () {
@@ -38,6 +40,49 @@ export const settings = Effect.gen(function* () {
   const home = path.join(yield* newFolder, "data")
   return { port, home, env: { NIGHTSHIFT_PORT: String(port), NIGHTSHIFT_HOME: home } }
 })
+
+/** Runs the program in a folder of its own, with these bytes as its standard input. */
+export const run = (env: Record<string, string | undefined>, args: ReadonlyArray<string>, input?: Uint8Array) =>
+  Effect.gen(function* () {
+    return yield* Repository.run(yield* newFolder, [yield* main, ...args], env, input)
+  })
+
+/** Runs the program where it fails and checks that all it says is this sentence, on standard error, with exit code 1. */
+export const fails = (
+  env: Record<string, string | undefined>,
+  args: ReadonlyArray<string>,
+  sentence: string,
+  input?: Uint8Array
+) =>
+  Effect.gen(function* () {
+    assert.deepStrictEqual(yield* run(env, args, input), { exitCode: 1, stdout: "", stderr: `${sentence}\n` })
+  })
+
+/**
+ * Something that is no Nightshift server, on a port of its own, which does this with each request until the scope
+ * closes.
+ */
+export const listening = (onRequest: (socket: Net.Socket) => void) =>
+  Effect.gen(function* () {
+    const port = yield* freePort
+    const sockets: Array<Net.Socket> = []
+    const server = Net.createServer((socket) => {
+      sockets.push(socket)
+      socket.on("error", () => socket.destroy())
+      socket.once("data", () => onRequest(socket))
+    })
+    yield* Effect.acquireRelease(
+      Effect.callback<void>((resume) => {
+        server.listen(port, "127.0.0.1", () => resume(Effect.void))
+      }),
+      () =>
+        Effect.sync(() => {
+          server.close()
+          for (const socket of sockets) socket.destroy()
+        })
+    )
+    return port
+  })
 
 /**
  * Starts a server and waits for the two lines that say where it listens. `stop` sends it a signal, as Ctrl-C does with

@@ -8,13 +8,9 @@ import * as Os from "node:os"
 import * as Repository from "../../../../lint/repository.ts"
 import * as Nightshift from "./nightshift.ts"
 
-/** Runs `serve` where it cannot start and checks that it says why in one line and ends with exit code 1. */
+/** Runs `serve` where it cannot start and checks that it says why in one line. */
 const cannotStart = (env: Record<string, string | undefined>, sentence: string) =>
-  Effect.gen(function* () {
-    const main = yield* Nightshift.main
-    const { exitCode, stdout, stderr } = yield* Repository.run(yield* Nightshift.newFolder, [main, "serve"], env)
-    assert.deepStrictEqual({ exitCode, stdout, stderr }, { exitCode: 1, stdout: "", stderr: `${sentence}\n` })
-  })
+  Nightshift.fails(env, ["serve"], sentence)
 
 const notOpened = (reason: string) => `The database nightshift.db in the data folder cannot be opened: ${reason}.`
 

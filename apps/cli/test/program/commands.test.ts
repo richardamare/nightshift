@@ -1,0 +1,218 @@
+import * as BunServices from "@effect/platform-bun/BunServices"
+import { assert, layer } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import type * as Net from "node:net"
+import * as Nightshift from "./nightshift.ts"
+
+const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
+
+const bytes = (text: string) => new TextEncoder().encode(text)
+
+const printed = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" })
+
+const noSection = (section: string) =>
+  `The brief has no "${section}" section. Put "# ${section}" alone on its own line, with the text under it.`
+
+const emptyGoal = `The "Goal" section is empty. Write its text on the lines under the heading.`
+
+const blank = "The message is empty. Write its text and send it again."
+
+const noServer = `No server is running, so start one with "nightshift serve", or set NIGHTSHIFT_PORT to the port of yours.`
+
+const unreadable = "The file cannot be read, so check its path."
+
+const notUtf8 = "The text is not valid UTF-8, so it cannot be kept unchanged: save it as UTF-8 and send it again."
+
+const oneOfTwo = "Give the message either as a text or with --file, one of the two."
+
+/** Answers a request as another program would. */
+const answering = (socket: Net.Socket) =>
+  socket.end("HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 5\r\nconnection: close\r\n\r\nhello")
+
+/** Each command of a test is a program of its own, so a test with many of them takes longer than most. */
+const manyPrograms = 30_000
+
+/** A folder for the files of a test. */
+const files = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const folder = yield* Nightshift.newFolder
+  const write = (name: string, content: string | Uint8Array) => {
+    const file = path.join(folder, name)
+    const written = typeof content === "string" ? bytes(content) : content
+    return Effect.as(fileSystem.writeFile(file, written), file)
+  }
+  return { folder, write }
+})
+
+/** A server of the test's own, and the commands that are sent to it. */
+const serving = Effect.gen(function* () {
+  const { env } = yield* Nightshift.settings
+  yield* Nightshift.start({ env })
+  const run = (args: ReadonlyArray<string>, input?: Uint8Array) => Nightshift.run(env, args, input)
+  const fails = (args: ReadonlyArray<string>, sentence: string, input?: Uint8Array) =>
+    Nightshift.fails(env, args, sentence, input)
+  return { env, run, fails }
+})
+
+/** The times that stand in an output, each written as the server writes a time. */
+const times = (output: string) => output.match(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z/g) ?? []
+
+layer(BunServices.layer)("nightshift run", (it) => {
+  it.effect(
+    "makes runs, adds messages and gives each back byte for byte",
+    () =>
+      Effect.gen(function* () {
+        const { run } = yield* serving
+        const { write } = yield* files
+        // A byte order mark, Windows line endings, accents, a code block and no final newline.
+        const first = "\uFEFF# Goal\r\nPřehled účtů 🧾\r\n\r\n```\r\n  code\r\n```\r\n# Done when\r\nno final newline"
+        // Longer than a pipe holds, so all of it has to be written before the program ends.
+        const second = `${brief}\n\n${"x".repeat(1_000_000)}\n`
+        const fromFile = "\uFEFFfrom a file\r\nwith no final newline"
+        const fromInput = "  from standard input\n"
+
+        assert.deepStrictEqual(yield* run(["run", "list"]), printed("No runs yet.\n"))
+        assert.deepStrictEqual(yield* run(["run", "create", yield* write("first.md", first)]), printed("1\n"))
+        assert.deepStrictEqual(yield* run(["run", "show", "1"]), printed(first))
+        const alone = yield* run(["run", "list"])
+        assert.deepStrictEqual(alone, printed(`1  ${times(alone.stdout)[0]}  Přehled účtů 🧾\n`))
+
+        assert.deepStrictEqual(yield* run(["run", "create", yield* write("second.md", second)]), printed("2\n"))
+        assert.deepStrictEqual(yield* run(["run", "show", "2"]), printed(second))
+        const both = yield* run(["run", "list"])
+        const [newer, older] = times(both.stdout)
+        assert.deepStrictEqual(both, printed(`2  ${newer}  Export invoices.\n1  ${older}  Přehled účtů 🧾\n`))
+
+        const file = yield* write("message.txt", fromFile)
+        const saved = printed("Saved.\n")
+        assert.deepStrictEqual(yield* run(["run", "message", "1", "first"]), saved)
+        assert.deepStrictEqual(yield* run(["run", "message", "1", "--", "--help"]), saved)
+        assert.deepStrictEqual(yield* run(["run", "message", "1", "--file", file]), saved)
+        assert.deepStrictEqual(yield* run(["run", "message", "1", "--file", "-"], bytes(fromInput)), saved)
+
+        const shown = yield* run(["run", "show", "1"])
+        const sent = ["first", "--help", fromFile, fromInput]
+        const after = times(shown.stdout.slice(first.length))
+        assert.strictEqual(after.length, sent.length)
+        assert.deepStrictEqual(
+          shown,
+          printed([first, ...sent.map((text, index) => `--- message, ${after[index]} ---\n${text}`)].join("\n"))
+        )
+      }),
+    manyPrograms
+  )
+
+  it.effect(
+    "refuses a brief that lacks a section or its text, and keeps nothing of it",
+    () =>
+      Effect.gen(function* () {
+        const { run, fails } = yield* serving
+        const { write } = yield* files
+        const refused = [
+          ["nothing of the two\n", `${noSection("Goal")}\n${noSection("Done when")}`],
+          ["# Goal\nExport invoices.\n", noSection("Done when")],
+          ["## Goal: export invoices\n## Done when\nThe file opens.\n", noSection("Goal")],
+          ["## Goal (from the customer)\nExport.\n## Done when\nThe file opens.\n", noSection("Goal")],
+          ["# Goal\n\n# Done when\nThe file opens.\n", emptyGoal]
+        ] as const
+
+        for (const [text, sentences] of refused) {
+          yield* fails(["run", "create", yield* write("refused.md", text)], sentences)
+        }
+        assert.deepStrictEqual(yield* run(["run", "list"]), printed("No runs yet.\n"))
+      }),
+    manyPrograms
+  )
+
+  it.effect(
+    "answers what it cannot do with one sentence",
+    () =>
+      Effect.gen(function* () {
+        const { run, fails } = yield* serving
+        const { folder, write } = yield* files
+        assert.deepStrictEqual(yield* run(["run", "create", yield* write("brief.md", brief)]), printed("1\n"))
+        const latin = yield* write("latin.md", new Uint8Array([...bytes(brief), 0xe8]))
+        const spaces = yield* write("spaces.txt", " \n")
+        const missing = `${folder}/missing.md`
+
+        for (const id of ["7", "abc", "01"]) {
+          yield* fails(["run", "show", id], `There is no run ${id}.`)
+          yield* fails(["run", "message", id, "text"], `There is no run ${id}.`)
+        }
+        for (const file of [missing, folder]) {
+          yield* fails(["run", "create", file], unreadable)
+          yield* fails(["run", "message", "1", "--file", file], unreadable)
+        }
+        yield* fails(["run", "create", latin], notUtf8)
+        yield* fails(["run", "message", "1", "--file", latin], notUtf8)
+        yield* fails(["run", "message", "1", "--file", "-"], notUtf8, new Uint8Array([0x61, 0xff]))
+        yield* fails(["run", "message", "1", ""], blank)
+        yield* fails(["run", "message", "1", "  "], blank)
+        yield* fails(["run", "message", "1", "--file", spaces], blank)
+        yield* fails(["run", "message", "1", "--file", "-"], blank, new Uint8Array())
+        yield* fails(["run", "message", "1"], oneOfTwo)
+        yield* fails(["run", "message", "1", "text", "--file", spaces], oneOfTwo)
+        assert.deepStrictEqual(yield* run(["run", "show", "1"]), printed(brief))
+      }),
+    manyPrograms
+  )
+
+  it.effect(
+    "says when no server, another program or a broken connection is on the port",
+    () =>
+      Effect.gen(function* () {
+        const { env } = yield* Nightshift.settings
+        const { write } = yield* files
+        const create = ["run", "create", yield* write("brief.md", brief)]
+        const on = (port: number) => ({ ...env, NIGHTSHIFT_PORT: String(port) })
+        for (const args of [create, ["run", "message", "1", "x"], ["run", "show", "1"], ["run", "list"]]) {
+          yield* Nightshift.fails(env, args, noServer)
+        }
+        yield* Nightshift.fails(
+          on(yield* Nightshift.listening(answering)),
+          create,
+          "The answer is not from a Nightshift server of this version, so check what listens on the port of NIGHTSHIFT_PORT."
+        )
+        yield* Nightshift.fails(
+          on(yield* Nightshift.listening((socket) => socket.destroy())),
+          create,
+          `The connection to the server broke or no answer came in 30 seconds, so it may be saved: look with "nightshift run list" before you send it again.`
+        )
+      }),
+    manyPrograms
+  )
+
+  it.effect(
+    "sends nothing to a proxy that the environment names",
+    () =>
+      Effect.gen(function* () {
+        const { env } = yield* serving
+        const { write } = yield* files
+        let asked = 0
+        const port = yield* Nightshift.listening((socket) => {
+          asked += 1
+          socket.end("HTTP/1.1 502 Bad Gateway\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
+        })
+        const proxy = `http://127.0.0.1:${port}`
+        const proxied = {
+          ...env,
+          HTTP_PROXY: proxy,
+          http_proxy: proxy,
+          ALL_PROXY: proxy,
+          NO_PROXY: undefined,
+          no_proxy: undefined
+        }
+        const file = yield* write("brief.md", brief)
+
+        assert.deepStrictEqual(yield* Nightshift.run(proxied, ["run", "create", file]), printed("1\n"))
+        assert.deepStrictEqual(yield* Nightshift.run(proxied, ["run", "message", "1", "x"]), printed("Saved.\n"))
+        assert.strictEqual((yield* Nightshift.run(proxied, ["run", "show", "1"])).exitCode, 0)
+        assert.strictEqual((yield* Nightshift.run(proxied, ["run", "list"])).exitCode, 0)
+        assert.strictEqual(asked, 0)
+      }),
+    manyPrograms
+  )
+})
