@@ -193,6 +193,22 @@ layer(BunServices.layer)("nightshift run", (it) => {
   )
 
   it.effect(
+    "leaves a mistake on the command line to the help of the command",
+    () =>
+      Effect.gen(function* () {
+        const { env } = yield* Nightshift.settings
+
+        const { exitCode, stdout, stderr } = yield* Nightshift.run(env, ["run", "show", "1", "--bogus"])
+
+        assert.strictEqual(exitCode, 1)
+        assert.include(stdout, "USAGE\n  nightshift run show [flags] <id>")
+        // All of standard error, so no sentence of ours stands in it.
+        assert.strictEqual(stderr, "\nERROR\n  Unrecognized flag: --bogus in command nightshift run show\n")
+      }),
+    manyPrograms
+  )
+
+  it.effect(
     "says when no server, another program or a broken connection is on the port",
     () =>
       Effect.gen(function* () {
