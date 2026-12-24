@@ -1,4 +1,4 @@
-/** A database file for a test, the store on it, and SQL run on it and its write lock held past the store. */
+/** A database file for a test and the store on it, and past the store a statement run on the file or its lock held. */
 import * as SqliteClient from "@effect/sql-sqlite-bun/SqliteClient"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"

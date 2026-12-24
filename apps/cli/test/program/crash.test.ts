@@ -1,4 +1,4 @@
-/** Nothing the server said it saved is lost when it is killed, and it says nothing is saved that it could not save. */
+/** What the server said it saved is not lost when it is killed, and it does not say so of what it could not save. */
 import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
