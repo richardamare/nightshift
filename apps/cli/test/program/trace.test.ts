@@ -11,7 +11,10 @@ import * as Stdio from "effect/Stdio"
 import * as Stream from "effect/Stream"
 import * as TestConsole from "effect/testing/TestConsole"
 import type * as Tracer from "effect/Tracer"
+import * as Client from "@/client/Client.ts"
 import * as Cli from "@/commands/Cli.ts"
+import * as Input from "@/commands/Input.ts"
+import * as Unforeseen from "@/failure/Unforeseen.ts"
 import * as Server from "@/server/Server.ts"
 import * as Recording from "../recording.ts"
 import * as Serving from "../server/serving.ts"
@@ -20,8 +23,6 @@ import * as Nightshift from "./nightshift.ts"
 
 /** A word that is in every brief and message here and in the path of every file that a command is given. */
 const marker = "zanzibar"
-
-const bytes = (value: string) => new TextEncoder().encode(value).length
 
 /** Runs the program in this process against the server on the port, with this standard input. */
 const nightshift = (port: number, args: ReadonlyArray<string>, stdin: Stdio.Stdio["stdin"] = Stream.empty) =>
@@ -108,22 +109,22 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
 
       for (const operation of ["Cli.create", "Client.create"]) {
         assert.deepStrictEqual(attributesOf(operation).slice(0, 2), [
-          { byteSize: bytes(brief), runId: 1 },
-          { byteSize: bytes(refused), sections: ["Done when"] }
+          { byteSize: Buffer.byteLength(brief), runId: 1 },
+          { byteSize: Buffer.byteLength(refused), sections: ["Done when"] }
         ])
       }
-      assert.deepStrictEqual(attributesOf("Cli.message")[0], { runId: 1, byteSize: bytes(marker) })
-      assert.deepStrictEqual(attributesOf("Client.addMessage")[0], { runId: 1, byteSize: bytes(marker) })
+      assert.deepStrictEqual(attributesOf("Cli.message")[0], { runId: 1, byteSize: Buffer.byteLength(marker) })
+      assert.deepStrictEqual(attributesOf("Client.addMessage")[0], { runId: 1, byteSize: Buffer.byteLength(marker) })
       assert.deepStrictEqual(attributesOf("Cli.show")[0], { runId: 1, messageCount: 1 })
       assert.deepStrictEqual(attributesOf("Client.show")[0], { runId: 1, messageCount: 1 })
 
       // What the commands said shows that each way of failing was taken.
-      const foreign = `The answer is not one that Nightshift expects, so check what listens on the port of NIGHTSHIFT_PORT and what "nightshift serve" printed.`
+      const foreign = new Client.WrongAnswer().message
       assert.deepStrictEqual(yield* TestConsole.errorLines, [
         `The brief has no "Done when" section. Put "# Done when" alone on its own line, with the text under it.`,
-        "The file cannot be read, so check its path.",
-        "The text is not valid UTF-8, so it cannot be kept unchanged: save it as UTF-8 and send it again.",
-        "Nightshift failed for a reason nobody foresaw.",
+        new Input.Unreadable().message,
+        new Input.NotUtf8().message,
+        new Unforeseen.Unforeseen().message,
         foreign,
         foreign,
         foreign,

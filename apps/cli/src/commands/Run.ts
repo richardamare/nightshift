@@ -21,7 +21,7 @@ import * as Schema from "@/lib/Schema.ts"
 import type * as Sentence from "@/lib/Sentence.ts"
 import * as Utf8 from "@/lib/Utf8.ts"
 
-export class TextOrFile extends Schema.TaggedError<TextOrFile, { readonly brand: unique symbol }>()("TextOrFile", {}) {
+class TextOrFile extends Schema.TaggedError<TextOrFile, { readonly brand: unique symbol }>()("TextOrFile", {}) {
   override get message(): Sentence.Sentence {
     return "Give the message either as a text or with --file, one of the two."
   }

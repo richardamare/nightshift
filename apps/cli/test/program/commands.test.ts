@@ -2,8 +2,10 @@ import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
+import * as Option from "effect/Option"
 import * as Path from "effect/Path"
 import type * as Net from "node:net"
+import * as Client from "@/client/Client.ts"
 import * as Nightshift from "./nightshift.ts"
 
 const brief = "# Goal\nExport invoices.\n# Done when\nThe file opens."
@@ -18,8 +20,6 @@ const noSection = (section: string) =>
 const emptyGoal = `The "Goal" section is empty. Write its text on the lines under the heading.`
 
 const blank = "The message is empty. Write its text and send it again."
-
-const noServer = `No server is running, so start one with "nightshift serve", or set NIGHTSHIFT_PORT to the port of yours.`
 
 const unreadable = "The file cannot be read, so check its path."
 
@@ -169,17 +169,13 @@ layer(BunServices.layer)("nightshift run", (it) => {
         const create = ["run", "create", yield* write("brief.md", brief)]
         const on = (port: number) => ({ ...env, NIGHTSHIFT_PORT: String(port) })
         for (const args of [create, ["run", "message", "1", "x"], ["run", "show", "1"], ["run", "list"]]) {
-          yield* Nightshift.fails(env, args, noServer)
+          yield* Nightshift.fails(env, args, new Client.NoServer().message)
         }
-        yield* Nightshift.fails(
-          on(yield* Nightshift.listening(answering)),
-          create,
-          `The answer is not one that Nightshift expects, so check what listens on the port of NIGHTSHIFT_PORT and what "nightshift serve" printed.`
-        )
+        yield* Nightshift.fails(on(yield* Nightshift.listening(answering)), create, new Client.WrongAnswer().message)
         yield* Nightshift.fails(
           on(yield* Nightshift.listening((socket) => socket.destroy())),
           create,
-          `The connection to the server broke or no answer came in 30 seconds, so it may be saved: look with "nightshift run list" before you send it again.`
+          new Client.NoAnswer({ look: Option.some("nightshift run list") }).message
         )
       }),
     manyPrograms

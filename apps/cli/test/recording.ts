@@ -4,7 +4,7 @@ import * as Exit from "effect/Exit"
 import * as Tracer from "effect/Tracer"
 
 /** How a span ended, or success for one that has not. */
-export const exitOf = (span: Tracer.NativeSpan): Exit.Exit<unknown, unknown> =>
+const exitOf = (span: Tracer.NativeSpan): Exit.Exit<unknown, unknown> =>
   "exit" in span.status ? span.status.exit : Exit.void
 
 /**
