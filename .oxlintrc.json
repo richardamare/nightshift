@@ -7,7 +7,7 @@
     "suspicious": "error"
   },
   "options": {
-    // Only oxlint-disable comments switch a rule off, so lint/directives.ts has one kind of comment to check.
+    // Only oxlint-disable comments switch a rule off, so lint/directives.ts has one spelling of them to check.
     "respectEslintDisableDirectives": false
   },
   "rules": {
