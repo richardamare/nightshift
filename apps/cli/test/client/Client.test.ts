@@ -54,11 +54,6 @@ const asking = (port: number, requests = everything) =>
 const cut = (status: string) => (socket: Net.Socket) =>
   socket.end(`HTTP/1.1 ${status}\r\ncontent-type: application/json\r\ncontent-length: 99\r\n\r\n{`)
 
-const answer = (status: string, type: string, body: string) =>
-  [`HTTP/1.1 ${status}`, `content-type: ${type}`, `content-length: ${body.length}`, "connection: close", "", body].join(
-    "\r\n"
-  )
-
 layer(BunServices.layer)("a request that fails on the way", (it) => {
   it.effect("says that no server runs when nothing listens", () =>
     Effect.gen(function* () {
@@ -90,7 +85,7 @@ layer(BunServices.layer)("a request that fails on the way", (it) => {
 
   it.effect("passes on what the server says of its database", () =>
     Effect.gen(function* () {
-      const failed = answer("500 Internal Server Error", "application/json", `{"_tag":"StoreFailed"}`)
+      const failed = Nightshift.answer("500 Internal Server Error", "application/json", `{"_tag":"StoreFailed"}`)
       const port = yield* Nightshift.listening((socket) => socket.end(failed))
       const said = new Api.StoreFailed().message
 
@@ -113,11 +108,11 @@ layer(BunServices.layer)("a request that fails on the way", (it) => {
   )
 
   it.effect.each([
-    ["a page", answer("200 OK", "text/html", "<p>Hello.</p>")],
-    ["another status", answer("404 Not Found", "text/plain", "no")],
-    ["another shape", answer("200 OK", "application/json", `{"hello":1}`)],
-    ["another error", answer("500 Internal Server Error", "application/json", `{"hello":1}`)],
-    ["a redirect", answer("302 Found\r\nlocation: http://127.0.0.1:1/", "text/plain", "")],
+    ["a page", Nightshift.answer("200 OK", "text/html", "<p>Hello.</p>")],
+    ["another status", Nightshift.answer("404 Not Found", "text/plain", "no")],
+    ["another shape", Nightshift.answer("200 OK", "application/json", `{"hello":1}`)],
+    ["another error", Nightshift.answer("500 Internal Server Error", "application/json", `{"hello":1}`)],
+    ["a redirect", Nightshift.answer("302 Found\r\nlocation: http://127.0.0.1:1/", "text/plain", "")],
     ["no HTTP at all", "hello\r\n\r\n"]
   ] as const)("says that the answer is not expected when it is %s", ([, written]) =>
     Effect.gen(function* () {

@@ -73,6 +73,12 @@ export const fails = (
     assert.deepStrictEqual(yield* run(env, args, input), { exitCode: 1, stdout: "", stderr: `${sentence}\n` })
   })
 
+/** A whole answer over HTTP, for something that answers in the place of a server. Its body is ASCII. */
+export const answer = (status: string, type: string, body: string) =>
+  [`HTTP/1.1 ${status}`, `content-type: ${type}`, `content-length: ${body.length}`, "connection: close", "", body].join(
+    "\r\n"
+  )
+
 /**
  * Something that is no Nightshift server, on a port of its own, which does this with each request until the scope
  * closes.

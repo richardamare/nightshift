@@ -30,8 +30,7 @@ const inputUnreadable = "Standard input cannot be read, so pipe the text into it
 const oneOfTwo = "Give the message either as a text or with --file, one of the two."
 
 /** Answers a request as another program would. */
-const answering = (socket: Net.Socket) =>
-  socket.end("HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 5\r\nconnection: close\r\n\r\nhello")
+const answering = (socket: Net.Socket) => socket.end(Nightshift.answer("200 OK", "text/plain", "hello"))
 
 /** Each command of a test is a program of its own, so a test with many of them takes longer than most. */
 const manyPrograms = 30_000
