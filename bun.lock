@@ -8,6 +8,7 @@
         "@commitlint/cli": "21.3.0",
         "@commitlint/config-conventional": "21.3.0",
         "@commitlint/types": "21.3.0",
+        "@nightshift/cli": "workspace:*",
         "@types/bun": "1.5.0",
         "lefthook": "2.3.3",
         "oxfmt": "0.84.0",
