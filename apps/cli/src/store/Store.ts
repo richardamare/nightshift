@@ -69,8 +69,8 @@ export class Store extends Context.Service<
 >()("nightshift/Store") {}
 
 /** A row in the form an event is written in: the column `text` holds the brief of a creation. */
-const written = ({ kind, runId, text, at }: typeof Table.events.$inferSelect) =>
-  kind === "run_created" ? { kind, runId, at, brief: text } : { kind, runId, at, text }
+const written = ({ tag, runId, at, text }: typeof Table.events.$inferSelect) =>
+  tag === "RunCreated" ? { _tag: tag, runId, at, brief: text } : { _tag: tag, runId, at, text }
 
 const encodeEvent = Schema.encodeEffect(Run.Event)
 
@@ -82,11 +82,11 @@ const decodeCreations = Schema.decodeUnknownEffect(Schema.Array(Run.Created))
 const rowOf = (event: Run.Event) =>
   encodeEvent(event).pipe(
     Effect.orDie,
-    Effect.map((fields) => ({
-      runId: fields.runId,
-      kind: fields.kind,
-      text: fields.kind === "run_created" ? fields.brief : fields.text,
-      at: fields.at
+    Effect.map(({ _tag: tag, runId, at, ...rest }) => ({
+      tag,
+      runId,
+      at,
+      text: "brief" in rest ? rest.brief : rest.text
     }))
   )
 
@@ -117,7 +117,7 @@ export const make = Effect.gen(function* () {
           const [highest] = yield* tx.select({ runId: Drizzle.max(Table.events.runId) }).from(Table.events)
           const next = Run.Id.make((highest?.runId ?? 0) + 1)
           const at = yield* DateTime.now
-          yield* tx.insert(Table.events).values(yield* rowOf({ kind: "run_created", runId: next, at, brief }))
+          yield* tx.insert(Table.events).values(yield* rowOf(Run.Created.make({ runId: next, at, brief })))
           return next
         })
       )
@@ -134,10 +134,10 @@ export const make = Effect.gen(function* () {
           const creations = yield* tx
             .select({ seq: Table.events.seq })
             .from(Table.events)
-            .where(Drizzle.and(Drizzle.eq(Table.events.runId, runId), Drizzle.eq(Table.events.kind, "run_created")))
+            .where(Drizzle.and(Drizzle.eq(Table.events.runId, runId), Drizzle.eq(Table.events.tag, "RunCreated")))
           if (creations.length === 0) return false
           const at = yield* DateTime.now
-          yield* tx.insert(Table.events).values(yield* rowOf({ kind: "message_added", runId, at, text }))
+          yield* tx.insert(Table.events).values(yield* rowOf(Run.MessageAdded.make({ runId, at, text })))
           return true
         })
       )
@@ -158,7 +158,7 @@ export const make = Effect.gen(function* () {
         .where(
           Drizzle.and(
             Drizzle.eq(Table.events.runId, runId),
-            Drizzle.inArray(Table.events.kind, ["run_created", "message_added"])
+            Drizzle.inArray(Table.events.tag, ["RunCreated", "MessageAdded"])
           )
         )
         .orderBy(Table.events.seq)
@@ -173,7 +173,7 @@ export const make = Effect.gen(function* () {
     db
       .select()
       .from(Table.events)
-      .where(Drizzle.eq(Table.events.kind, "run_created"))
+      .where(Drizzle.eq(Table.events.tag, "RunCreated"))
       .orderBy(Drizzle.desc(Table.events.seq))
       .pipe(
         Effect.flatMap((rows) => decodeCreations(rows.map(written))),

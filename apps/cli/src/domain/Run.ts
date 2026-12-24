@@ -26,14 +26,14 @@ export const parseId = (typed: string): Result.Result<Id, NotFound> =>
 
 const happened = { runId: Id, at: Schema.DateTimeUtcFromString }
 
-export const Created = Schema.Struct({ kind: Schema.Literal("run_created"), ...happened, brief: Brief.Brief })
+export const Created = Schema.TaggedStruct("RunCreated", { ...happened, brief: Brief.Brief })
 
 export type Created = typeof Created.Type
 
-export const MessageAdded = Schema.Struct({ kind: Schema.Literal("message_added"), ...happened, text: Message.Text })
+export const MessageAdded = Schema.TaggedStruct("MessageAdded", { ...happened, text: Message.Text })
 
 /** What happened to a run. Everything known about a run is in its events. */
-export const Event = Schema.Union([Created, MessageAdded])
+export const Event = Schema.Union([Created, MessageAdded]).pipe(Schema.toTaggedUnion("_tag"))
 
 export type Event = typeof Event.Type
 
@@ -74,17 +74,16 @@ export const summarize = (created: Created): Summary => ({
  * over, and without the event that created it there is no run.
  */
 export const fromEvents = (events: ReadonlyArray<Event>): Option.Option<Run> =>
-  Array.findFirst(events, (event) => event.kind === "run_created").pipe(
+  Array.findFirst(events, Event.guards.RunCreated).pipe(
     Option.map((created) =>
       run({
         id: created.runId,
         createdAt: created.at,
         brief: created.brief,
-        messages: events.flatMap((event) =>
-          event.kind === "message_added" && event.runId === created.runId
-            ? [{ text: event.text, savedAt: event.at }]
-            : []
-        )
+        messages: events
+          .filter(Event.guards.MessageAdded)
+          .filter((added) => added.runId === created.runId)
+          .map((added) => ({ text: added.text, savedAt: added.at }))
       })
     )
   )

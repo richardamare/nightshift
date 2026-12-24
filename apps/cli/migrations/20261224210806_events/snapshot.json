@@ -1,10 +1,10 @@
 {
-  "id": "d3caf428-f08c-4dd9-8c4f-7ee3aedeff63",
-  "prevIds": [
-    "45115851-9f2d-4c03-a98b-d9f93efc457a"
-  ],
   "version": "7",
   "dialect": "sqlite",
+  "id": "18e13264-f588-40ff-99db-6a3613e23a05",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
   "ddl": [
     {
       "name": "events",
@@ -22,6 +22,16 @@
     },
     {
       "table": "events",
+      "name": "kind",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "events",
       "name": "run_id",
       "type": "integer",
       "notNull": true,
@@ -32,7 +42,7 @@
     },
     {
       "table": "events",
-      "name": "kind",
+      "name": "at",
       "type": "text",
       "notNull": true,
       "autoincrement": false,
@@ -52,16 +62,6 @@
     },
     {
       "table": "events",
-      "name": "at",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "events",
       "name": "one_brief_per_run",
       "columns": [
         {
@@ -70,7 +70,7 @@
         }
       ],
       "isUnique": true,
-      "where": "kind = 'run_created'",
+      "where": "kind = 'RunCreated'",
       "origin": "manual",
       "entityType": "indexes"
     },
@@ -86,7 +86,7 @@
     {
       "table": "events",
       "name": "known_kind",
-      "value": "kind IN ('run_created', 'message_added')",
+      "value": "kind IN ('RunCreated', 'MessageAdded')",
       "entityType": "checks"
     }
   ],

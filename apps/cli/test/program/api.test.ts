@@ -149,7 +149,7 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
       yield* Database.query(database, "DROP TRIGGER stop")
       yield* Database.query(
         database,
-        `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'message_added', '${marker}', '${marker}')`
+        `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'MessageAdded', '${marker}', '${marker}')`
       )
       assert.deepStrictEqual(yield* get("/runs/1"), failed)
 

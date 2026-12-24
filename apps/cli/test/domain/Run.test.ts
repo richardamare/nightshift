@@ -17,19 +17,11 @@ const earlier = "2026-01-02T02:00:00.000Z"
 
 const time = Schema.decodeSync(Schema.DateTimeUtcFromString)
 
-const created = (runId: number, text: string = brief): Run.Created => ({
-  kind: "run_created",
-  runId: Run.Id.make(runId),
-  at: time(start),
-  brief: Brief.Brief.make(text)
-})
+const created = (runId: number, text: string = brief): Run.Created =>
+  Run.Created.make({ runId: Run.Id.make(runId), at: time(start), brief: Brief.Brief.make(text) })
 
-const added = (runId: number, at: string, text: string): Run.Event => ({
-  kind: "message_added",
-  runId: Run.Id.make(runId),
-  at: time(at),
-  text: Message.Text.make(text)
-})
+const added = (runId: number, at: string, text: string): Run.Event =>
+  Run.MessageAdded.make({ runId: Run.Id.make(runId), at: time(at), text: Message.Text.make(text) })
 
 const message = (text: string, at: string) => ({ text: Message.Text.make(text), savedAt: time(at) })
 
@@ -134,16 +126,16 @@ const readEvent = Schema.decodeUnknownOption(Run.Event)
 const happenedAt = "2026-01-02T03:04:05.000Z"
 
 const storedCreation = {
-  kind: "run_created",
+  _tag: "RunCreated",
   runId: 1,
   at: happenedAt,
   brief: "# Goal\nExport invoices.\n# Done when\nThe file opens."
 }
 
-const storedMessage = { kind: "message_added", runId: 1, at: happenedAt, text: "Use the new format." }
+const storedMessage = { _tag: "MessageAdded", runId: 1, at: happenedAt, text: "Use the new format." }
 
 describe("an event", () => {
-  it.each([storedCreation, storedMessage])("of kind $kind is read and written back the same", (stored) => {
+  it.each([storedCreation, storedMessage])("of tag $_tag is read and written back the same", (stored) => {
     const written = readEvent(stored).pipe(Option.map(Schema.encodeSync(Run.Event)))
 
     assert.deepStrictEqual(written, Option.some(stored))
@@ -154,14 +146,14 @@ describe("an event", () => {
   })
 
   it.each([
-    ["the creation of a run with the text of a message", { ...storedMessage, kind: "run_created" }],
-    ["a message with the brief of a run", { ...storedCreation, kind: "message_added" }],
+    ["the creation of a run with the text of a message", { ...storedMessage, _tag: "RunCreated" }],
+    ["a message with the brief of a run", { ...storedCreation, _tag: "MessageAdded" }],
     ["a blank message", { ...storedMessage, text: " " }],
     ["a text with a lone surrogate", { ...storedMessage, text: "\uD800" }],
     ["a brief with a lone surrogate", { ...storedCreation, brief: "\uD800" }],
     ["a run number that is not one", { ...storedMessage, runId: 0 }],
     ["a time that is not one", { ...storedMessage, at: "yesterday" }],
-    ["another kind", { ...storedMessage, kind: "run_removed" }]
+    ["another tag", { ...storedMessage, _tag: "RunRemoved" }]
   ])("is not %s", (_, stored) => {
     assert.isTrue(Option.isNone(readEvent(stored)))
   })

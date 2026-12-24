@@ -151,7 +151,7 @@ layer(BunServices.layer)("the store", (it) => {
 
       assert.deepStrictEqual((yield* rows(file))[0], {
         run_id: 1,
-        kind: "run_created",
+        kind: "RunCreated",
         text: brief,
         at: "1970-01-01T00:00:10.000Z"
       })
@@ -178,8 +178,8 @@ layer(BunServices.layer)("the store", (it) => {
       yield* withStore(file, (store) => store.create(brief))
 
       for (const [kind, constraint] of [
-        ["run_created", "UNIQUE constraint failed: events.run_id"],
-        ["run_stopped", "CHECK constraint failed: known_kind"]
+        ["RunCreated", "UNIQUE constraint failed: events.run_id"],
+        ["RunStopped", "CHECK constraint failed: known_kind"]
       ] as const) {
         const insert = `INSERT INTO events (run_id, kind, text, at) VALUES (1, '${kind}', 'x', 'x')`
         const refused = yield* Effect.flip(Database.query(file, insert))
@@ -243,7 +243,7 @@ layer(BunServices.layer)("the store", (it) => {
       yield* withStore(file, () => Effect.void)
       yield* Database.query(
         file,
-        "INSERT INTO events (run_id, kind, text, at) VALUES (1, 'run_created', 'no sections', '2026-01-02T03:04:05.000Z')"
+        "INSERT INTO events (run_id, kind, text, at) VALUES (1, 'RunCreated', 'no sections', '2026-01-02T03:04:05.000Z')"
       )
 
       yield* withStore(file, (store) =>
@@ -262,7 +262,7 @@ layer(BunServices.layer)("the store", (it) => {
       yield* withStore(file, () => Effect.void)
       yield* Database.query(
         file,
-        "INSERT INTO events (run_id, kind, text, at) VALUES (1, 'run_created', 'a brief', 'no time')"
+        "INSERT INTO events (run_id, kind, text, at) VALUES (1, 'RunCreated', 'a brief', 'no time')"
       )
       const failed = new Store.StoreFailed({ reason: "a stored row is not an event" })
 

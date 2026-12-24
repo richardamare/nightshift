@@ -75,7 +75,7 @@ layer(BunServices.layer)("the traces of the store", (it) => {
         yield* Database.query(file, "DROP TRIGGER stop")
         yield* Database.query(
           file,
-          `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'message_added', '${marker}', '${marker}')`
+          `INSERT INTO events (run_id, kind, text, at) VALUES (1, 'MessageAdded', '${marker}', '${marker}')`
         )
         yield* Effect.flip(traced(store.show(run)))
       }).pipe(Effect.provide(Store.layer(file)))
