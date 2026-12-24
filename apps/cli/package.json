@@ -8,7 +8,8 @@
   "type": "module",
   "dependencies": {
     "@effect/platform-bun": "4.2.2",
-    "effect": "4.2.2"
+    "effect": "4.2.2",
+    "marked": "18.4.4"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.2"
