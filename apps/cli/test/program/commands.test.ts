@@ -174,7 +174,7 @@ layer(BunServices.layer)("nightshift run", (it) => {
         yield* Nightshift.fails(
           on(yield* Nightshift.listening(answering)),
           create,
-          "The answer is not from a Nightshift server of this version, so check what listens on the port of NIGHTSHIFT_PORT."
+          `The answer is not one that Nightshift expects, so check what listens on the port of NIGHTSHIFT_PORT and what "nightshift serve" printed.`
         )
         yield* Nightshift.fails(
           on(yield* Nightshift.listening((socket) => socket.destroy())),

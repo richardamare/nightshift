@@ -40,13 +40,13 @@ export class NoAnswer extends Schema.TaggedError<NoAnswer, { readonly brand: uni
   }
 }
 
-/** Something answered, and not as this server does. */
+/** Something answered, and not as this server answers: another program or version, or a defect of the server. */
 export class WrongAnswer extends Schema.TaggedError<WrongAnswer, { readonly brand: unique symbol }>()(
   "WrongAnswer",
   {}
 ) {
   override get message(): Sentence.Sentence {
-    return "The answer is not from a Nightshift server of this version, so check what listens on the port of NIGHTSHIFT_PORT."
+    return `The answer is not one that Nightshift expects, so check what listens on the port of NIGHTSHIFT_PORT and what "nightshift serve" printed.`
   }
 }
 

@@ -20,8 +20,7 @@ const unread = `${broke}, so try again.`
 
 const unsaved = (look: string) => `${broke}, so it may be saved: look with "${look}" before you send it again.`
 
-const foreign =
-  "The answer is not from a Nightshift server of this version, so check what listens on the port of NIGHTSHIFT_PORT."
+const foreign = `The answer is not one that Nightshift expects, so check what listens on the port of NIGHTSHIFT_PORT and what "nightshift serve" printed.`
 
 const id = Run.Id.make(7)
 
@@ -109,7 +108,7 @@ layer(BunServices.layer)("a request that fails on the way", (it) => {
     ["another error", answer("500 Internal Server Error", "application/json", `{"hello":1}`)],
     ["a redirect", answer("302 Found\r\nlocation: http://127.0.0.1:1/", "text/plain", "")],
     ["no HTTP at all", "hello\r\n\r\n"]
-  ] as const)("says that it is no Nightshift server when the answer is %s", ([, written]) =>
+  ] as const)("says that the answer is not expected when it is %s", ([, written]) =>
     Effect.gen(function* () {
       const port = yield* Nightshift.listening((socket) => socket.end(written))
 
