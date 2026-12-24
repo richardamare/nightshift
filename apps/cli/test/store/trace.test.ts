@@ -2,7 +2,6 @@ import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Logger from "effect/Logger"
-import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
 import * as Store from "@/store/Store.ts"
@@ -26,13 +25,13 @@ layer(BunServices.layer)("the traces of the store", (it) => {
         work.pipe(Effect.withTracer(tracer), Effect.provide(Logger.layer([logger, Logger.tracerLogger])))
 
       const file = yield* DatabaseFile.newFile
-      const brief = Brief.Brief.make(`# Goal\n${marker}\n# Done when\n${marker}`)
+      const accepted = DatabaseFile.accepted(`# Goal\n${marker}\n# Done when\n${marker}`)
       const text = Message.Text.make(marker)
       const run = Run.Id.make(1)
 
       yield* Effect.gen(function* () {
         const store = yield* Store.Store
-        yield* traced(store.create(brief))
+        yield* traced(store.create(accepted))
         yield* traced(store.addMessage(run, text))
         yield* traced(store.show(run))
         yield* traced(store.list)
@@ -42,7 +41,7 @@ layer(BunServices.layer)("the traces of the store", (it) => {
           file,
           "CREATE TRIGGER stop AFTER INSERT ON events BEGIN SELECT RAISE(FAIL, 'stopped by the test'); END"
         )
-        yield* Effect.flip(traced(store.create(brief)))
+        yield* Effect.flip(traced(store.create(accepted)))
         yield* Effect.flip(traced(store.addMessage(run, text)))
         yield* DatabaseFile.query(file, "DROP TRIGGER stop")
         yield* DatabaseFile.query(
@@ -52,7 +51,7 @@ layer(BunServices.layer)("the traces of the store", (it) => {
         yield* Effect.flip(traced(store.show(run)))
       }).pipe(Effect.provide(DatabaseFile.store(file)))
 
-      assert.deepStrictEqual(attributesOf("Store.create")[0], { byteSize: bytes(brief), runId: 1 })
+      assert.deepStrictEqual(attributesOf("Store.create")[0], { byteSize: bytes(accepted.brief), runId: 1 })
       assert.deepStrictEqual(attributesOf("Store.addMessage")[0], { runId: 1, byteSize: bytes(text) })
       assert.deepStrictEqual(attributesOf("Store.show")[0], { runId: 1, messageCount: 1 })
       assert.strictEqual(attributesOf("Store.list").length, 1)

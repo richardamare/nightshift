@@ -33,7 +33,7 @@ In `apps/cli`:
 
 - A change of `src/store/EventsTable.ts` gets its migration from `bun run migrations:new` in `apps/cli`. A merged migration is never edited.
 - A name does not repeat its module, and the type a file is about has the file's name: `Run.Run`, `Run.Id`, not `Run.RunId`.
-- A structure of the domain is a `Schema.TaggedStruct`, made with its `.make`: `Run.Created.make({ runId, at, brief })`.
+- A structure of the domain is a `Schema.TaggedStruct`, made with its `.make`: `Run.Created.make({ runId, at, brief, goal })`.
 - An error that a person can meet says its sentence in its class, as `override get message(): Sentence.Sentence`, and only an error with such a message is printed: `Run.NotFound` says `There is no run 7.` An exporter of traces sends the message, so it holds no path and no text of a brief or message.
 
 Bun runs everything: `bun install`, `bun run <script>` and `bun run <tool>`. Tests run with `bun run test`, which is Vitest on Bun; `bun test` cannot load `@effect/vitest`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.

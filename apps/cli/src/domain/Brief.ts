@@ -22,6 +22,14 @@ export const Brief = Schema.Text.pipe(Schema.brand("Brief"))
 
 export type Brief = typeof Brief.Type
 
+/** The first line under `Goal` that says something. A run that was stored may hold none. */
+export const Goal = Schema.OptionFromOptionalNullOr(Schema.Text)
+
+/** A brief that `accept` took, with its goal line, which is kept beside it so that a list of runs reads no brief. */
+export const Accepted = Schema.TaggedStruct("AcceptedBrief", { brief: Brief, goal: Goal })
+
+export type Accepted = typeof Accepted.Type
+
 export const SectionMissing = Schema.TaggedStruct("SectionMissing", { section: RequiredSection })
 
 export const SectionEmpty = Schema.TaggedStruct("SectionEmpty", { section: RequiredSection })
@@ -50,10 +58,13 @@ const sentenceOf = ({ _tag, section }: Problem): Sentence.Sentence =>
     ? `The brief has no "${section}" section. Put "# ${section}" alone on its own line, with the text under it.`
     : `The "${section}" section is empty. Write its text on the lines under the heading.`
 
-const accepted = Brand.nominal<Brief>()
+const asBrief = Brand.nominal<Brief>()
 
-/** The text as a brief when every required section has text, or else what is wrong with each one that has none. */
-export const accept = (text: Schema.Text): Result.Result<Brief, Incomplete> => {
+/**
+ * The text as a brief when every required section has text, or else what is wrong with each one that has none. The text
+ * is parsed once, for the check and for the goal line.
+ */
+export const accept = (text: Schema.Text): Result.Result<Accepted, Incomplete> => {
   const linesUnder = Markdown.sections(text, sections)
   const problems = requiredSections.flatMap((section): ReadonlyArray<Problem> =>
     Option.match(linesUnder(section), {
@@ -62,16 +73,13 @@ export const accept = (text: Schema.Text): Result.Result<Brief, Incomplete> => {
     })
   )
   return Array.match(problems, {
-    onEmpty: () => Result.succeed(accepted(text)),
+    onEmpty: () => {
+      const goal = linesUnder("Goal").pipe(
+        Option.flatMap(Array.head),
+        Option.map((line) => Schema.Text.make(line))
+      )
+      return Result.succeed(Accepted.make({ brief: asBrief(text), goal }))
+    },
     onNonEmpty: (found) => Result.fail(new Incomplete({ problems: found }))
   })
-}
-
-/** The first line under `Goal` that says something. A stored brief is not checked again when it is read, so it may have none. */
-export const goal = (brief: Brief): Option.Option<Schema.Text> => {
-  const linesUnder = Markdown.sections(brief, sections)
-  return linesUnder("Goal").pipe(
-    Option.flatMap(Array.head),
-    Option.map((line) => Schema.Text.make(line))
-  )
 }

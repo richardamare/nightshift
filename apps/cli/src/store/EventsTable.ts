@@ -20,7 +20,9 @@ export const events = Sqlite.sqliteTable(
     runId: Sqlite.integer("run_id").notNull(),
     at: Sqlite.text().notNull(),
     /** The brief of a `RunCreated`, the text of a `MessageAdded`. */
-    text: Sqlite.text().notNull()
+    text: Sqlite.text().notNull(),
+    /** The goal line of a `RunCreated`, apart from its brief so that the list of runs reads no brief. */
+    goal: Sqlite.text()
   },
   (table) => [
     Sqlite.uniqueIndex("one_brief_per_run")

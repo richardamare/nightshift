@@ -10,10 +10,15 @@ import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
-import type * as Schema from "@/lib/Schema.ts"
+import * as Schema from "@/lib/Schema.ts"
+import * as Recording from "../recording.ts"
 import * as DatabaseFile from "./databaseFile.ts"
 
-const brief = Brief.Brief.make("# Goal\nExport invoices.\n# Done when\nThe file opens.")
+const accepted = DatabaseFile.accepted("# Goal\nExport invoices.\n# Done when\nThe file opens.")
+
+const { brief } = accepted
+
+const goal = Option.some(Schema.Text.make("Export invoices."))
 
 const message = (text: string) => Message.Text.make(text)
 
@@ -23,7 +28,7 @@ const run = (id: number) => Run.Id.make(id)
 const withStore = <A, E, R>(file: string, work: (store: Store.Store["Service"]) => Effect.Effect<A, E, R>) =>
   Effect.flatMap(Store.Store, work).pipe(Effect.provide(DatabaseFile.store(file)))
 
-const rows = (file: string) => DatabaseFile.query(file, "SELECT run_id, kind, text, at FROM events ORDER BY seq")
+const rows = (file: string) => DatabaseFile.query(file, "SELECT run_id, kind, text, at, goal FROM events ORDER BY seq")
 
 layer(BunServices.layer)("the store", (it) => {
   it.effect("has no run in an empty database", () =>
@@ -43,8 +48,8 @@ layer(BunServices.layer)("the store", (it) => {
       const file = yield* DatabaseFile.newFile
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
-          assert.strictEqual(yield* store.create(brief), run(1))
-          assert.strictEqual(yield* store.create(brief), run(2))
+          assert.strictEqual(yield* store.create(accepted), run(1))
+          assert.strictEqual(yield* store.create(accepted), run(2))
           yield* store.addMessage(run(1), message("for the first"))
           yield* store.addMessage(run(2), message("for the second"))
 
@@ -65,7 +70,7 @@ layer(BunServices.layer)("the store", (it) => {
       const file = yield* DatabaseFile.newFile
       const ids = yield* withStore(file, (store) =>
         Effect.all(
-          Array.makeBy(20, () => store.create(brief)),
+          Array.makeBy(20, () => store.create(accepted)),
           { concurrency: "unbounded" }
         )
       )
@@ -82,7 +87,7 @@ layer(BunServices.layer)("the store", (it) => {
       const file = yield* DatabaseFile.newFile
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
-          yield* store.create(brief)
+          yield* store.create(accepted)
           const refused = yield* Effect.flip(store.addMessage(run(2), message("to nobody")))
           assert.deepStrictEqual(refused, new Run.NotFound({ id: "2" }))
         })
@@ -98,14 +103,14 @@ layer(BunServices.layer)("the store", (it) => {
       const file = yield* DatabaseFile.newFile
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
-          yield* store.create(brief)
+          yield* store.create(accepted)
           yield* DatabaseFile.query(
             file,
             "CREATE TRIGGER stop AFTER INSERT ON events BEGIN SELECT RAISE(FAIL, 'stopped by the test'); END"
           )
           const stopped = new Database.Failed({ reason: "stopped by the test" })
 
-          assert.deepStrictEqual(yield* Effect.flip(store.create(brief)), stopped)
+          assert.deepStrictEqual(yield* Effect.flip(store.create(accepted)), stopped)
           assert.deepStrictEqual(yield* Effect.flip(store.addMessage(run(1), message("lost"))), stopped)
         })
       )
@@ -120,12 +125,12 @@ layer(BunServices.layer)("the store", (it) => {
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
           yield* TestClock.setTime(10_000)
-          yield* store.create(brief)
+          yield* store.create(accepted)
           yield* store.addMessage(run(1), message("first"))
           yield* store.addMessage(run(1), message("second"))
           yield* TestClock.setTime(5_000)
           yield* store.addMessage(run(1), message("third"))
-          yield* store.create(brief)
+          yield* store.create(accepted)
 
           const shown = yield* store.show(run(1))
           assert.deepStrictEqual(
@@ -146,19 +151,17 @@ layer(BunServices.layer)("the store", (it) => {
         })
       )
 
-      assert.deepStrictEqual((yield* rows(file))[0], {
-        run_id: 1,
-        kind: "RunCreated",
-        text: brief,
-        at: "1970-01-01T00:00:10.000Z"
-      })
+      assert.deepStrictEqual((yield* rows(file)).slice(0, 2), [
+        { run_id: 1, kind: "RunCreated", text: brief, at: "1970-01-01T00:00:10.000Z", goal: "Export invoices." },
+        { run_id: 1, kind: "MessageAdded", text: "first", at: "1970-01-01T00:00:10.000Z", goal: null }
+      ])
     })
   )
 
   it.effect("has a database that refuses to change or delete a row", () =>
     Effect.gen(function* () {
       const file = yield* DatabaseFile.newFile
-      yield* withStore(file, (store) => store.create(brief))
+      yield* withStore(file, (store) => store.create(accepted))
       const before = yield* rows(file)
 
       for (const statement of ["UPDATE events SET text = 'another'", "DELETE FROM events"]) {
@@ -172,7 +175,7 @@ layer(BunServices.layer)("the store", (it) => {
   it.effect("has a database that takes one brief for a run and no other kind of row", () =>
     Effect.gen(function* () {
       const file = yield* DatabaseFile.newFile
-      yield* withStore(file, (store) => store.create(brief))
+      yield* withStore(file, (store) => store.create(accepted))
 
       for (const [kind, constraint] of [
         ["RunCreated", "UNIQUE constraint failed: events.run_id"],
@@ -191,7 +194,7 @@ layer(BunServices.layer)("the store", (it) => {
       const text = "\uFEFF# Goal\r\nExportovat \u0000 účty 🧾\r\n# Done when\r\nno final newline"
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
-          yield* store.create(Brief.Brief.make(text))
+          yield* store.create(DatabaseFile.accepted(text))
           yield* store.addMessage(run(1), message(text))
         })
       )
@@ -215,12 +218,51 @@ layer(BunServices.layer)("the store", (it) => {
         "INSERT INTO events (run_id, kind, text, at) VALUES (1, 'RunCreated', 'no sections', '2026-01-02T03:04:05.000Z')"
       )
 
+      const shown = yield* withStore(file, (store) => store.show(run(1)))
+
+      assert.strictEqual(shown.brief, Brief.Brief.make("no sections"))
+    })
+  )
+
+  // The brief of the first run is a blob, which is no text, so a list that read it would fail. The statement shows
+  // that the list does not even select it.
+  it.effect("lists a run by the goal line of its row and reads no brief", () =>
+    Effect.gen(function* () {
+      const file = yield* DatabaseFile.newFile
+      yield* withStore(file, () => Effect.void)
+      const at = "2026-01-02T03:04:05.000Z"
+      yield* DatabaseFile.query(
+        file,
+        `INSERT INTO events (run_id, kind, text, at, goal) VALUES
+          (1, 'RunCreated', X'FF', '${at}', 'Export invoices.'),
+          (2, 'RunCreated', 'no sections', '${at}', NULL)`
+      )
+      const { spans, tracer } = Recording.recording()
+
       yield* withStore(file, (store) =>
         Effect.gen(function* () {
-          assert.strictEqual((yield* store.show(run(1))).brief, Brief.Brief.make("no sections"))
-          const [listed] = yield* store.list
-          assert.deepStrictEqual(listed?.goal, Option.none<Schema.Text>())
+          const listed = yield* store.list.pipe(Effect.withTracer(tracer))
+          assert.deepStrictEqual(
+            listed.map((summary) => [summary.id, summary.goal]),
+            [
+              [run(2), Option.none<Schema.Text>()],
+              [run(1), goal]
+            ]
+          )
+          assert.deepStrictEqual(
+            yield* Effect.flip(store.show(run(1))),
+            new Database.Failed({ reason: "a stored row is not an event" })
+          )
         })
+      )
+
+      const statements = Recording.stringsIn(spans.map(Recording.exported)).filter((found) =>
+        found.includes('from "events"')
+      )
+      assert.strictEqual(statements.length, 1)
+      assert.deepStrictEqual(
+        statements.filter((statement) => statement.includes('"text"')),
+        []
       )
     })
   )

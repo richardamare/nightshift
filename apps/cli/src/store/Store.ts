@@ -3,7 +3,6 @@
  * or leaves nothing behind.
  */
 import * as Drizzle from "drizzle-orm"
-import * as Array from "effect/Array"
 import * as Context from "effect/Context"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
@@ -21,8 +20,8 @@ const { events } = EventsTable
 export class Store extends Context.Service<
   Store,
   {
-    /** A new run with this brief. Its id is one more than the highest so far, from 1. */
-    readonly create: (brief: Brief.Brief) => Effect.Effect<Run.Id, Database.Failed>
+    /** A new run with this brief and its goal line. Its id is one more than the highest so far, from 1. */
+    readonly create: (accepted: Brief.Accepted) => Effect.Effect<Run.Id, Database.Failed>
     readonly addMessage: (id: Run.Id, text: Message.Text) => Effect.Effect<void, Run.NotFound | Database.Failed>
     readonly show: (id: Run.Id) => Effect.Effect<Run.Run, Run.NotFound | Database.Failed>
     /** Every run, the newest first. */
@@ -36,7 +35,7 @@ const make = Effect.gen(function* () {
   const db = yield* Database.Database
 
   // Each save reads what it depends on and inserts in one transaction, which takes the write lock when it begins.
-  const create = Effect.fn("Store.create")(function* (brief: Brief.Brief) {
+  const create = Effect.fn("Store.create")(function* ({ brief, goal }: Brief.Accepted) {
     yield* Effect.annotateCurrentSpan({ byteSize: Utf8.byteSize(brief) })
     const runId = yield* Database.attempt(
       db.transaction((tx) =>
@@ -44,7 +43,7 @@ const make = Effect.gen(function* () {
           const [highest] = yield* tx.select({ runId: Drizzle.max(events.runId) }).from(events)
           const next = Run.Id.make((highest?.runId ?? 0) + 1)
           const at = yield* DateTime.now
-          yield* tx.insert(events).values(yield* EventRow.of(Run.Created.make({ runId: next, at, brief })))
+          yield* tx.insert(events).values(yield* EventRow.of(Run.Created.make({ runId: next, at, brief, goal })))
           return next
         })
       )
@@ -93,13 +92,14 @@ const make = Effect.gen(function* () {
     return run
   })
 
+  // The column of the texts is not selected, so no brief is read, however long it takes to read one.
   const list = Database.attempt(
     db
-      .select()
+      .select({ runId: events.runId, at: events.at, goal: events.goal })
       .from(events)
       .where(Drizzle.eq(events.tag, "RunCreated"))
       .orderBy(Drizzle.desc(events.seq))
-      .pipe(Effect.flatMap(EventRow.creations), Effect.map(Array.map(Run.summarize)))
+      .pipe(Effect.flatMap(EventRow.summaries))
   ).pipe(Effect.withSpan("Store.list"))
 
   return { create, addMessage, show, list }

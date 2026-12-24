@@ -40,7 +40,7 @@ The split puts each decision where it can be trusted. The server decides what ca
 | Gate     | a decision only a person can make              | open → approved or returned                                             |
 | Question | something an agent could not decide            | open → answered or withdrawn                                            |
 
-A brief is Markdown. Its sections are `Goal` and `Done when`, which are required, and `Owner said`, `Read first`, `Limits` and `Report`. A brief is accepted when each required section has text. A message is kept with the time it was saved. There are two events, `RunCreated` with the brief and `MessageAdded` with the text of a message, and a run is what its events add up to.
+A brief is Markdown. Its sections are `Goal` and `Done when`, which are required, and `Owner said`, `Read first`, `Limits` and `Report`. A brief is accepted when each required section has text. A message is kept with the time it was saved. There are two events, `RunCreated` with the brief and the first line of its goal, and `MessageAdded` with the text of a message, and a run is what its events add up to.
 
 These rules hold in every state:
 
@@ -62,7 +62,7 @@ One application, `apps/cli`, is both the server and the commands. It keeps the b
 
 ### Storage
 
-Runs and messages are in one table of SQLite, `events`. A run is the row of its creation and the rows of its messages. A `runs` table comes with the first state that changes. The table holds what happened to a run and when, not yet who did it or why. It refuses an `UPDATE` and a `DELETE`.
+Runs and messages are in one table of SQLite, `events`. A run is the row of its creation and the rows of its messages. The row of a creation also holds the first line of the goal, so the list of runs reads no brief. A `runs` table comes with the first state that changes. The table holds what happened to a run and when, not yet who did it or why. It refuses an `UPDATE` and a `DELETE`.
 
 - A save is one transaction, and the server answers after its commit.
 - The database is opened with `synchronous = FULL` and `fullfsync`, which ask SQLite to have a commit on the disk before it ends. This is configured and read back, not tested with a real power loss.

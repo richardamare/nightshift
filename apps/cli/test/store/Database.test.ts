@@ -4,7 +4,6 @@ import * as Drizzle from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
-import * as Brief from "@/domain/Brief.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
 import * as Recording from "../recording.ts"
@@ -62,8 +61,8 @@ layer(BunServices.layer)("the database file", (it) => {
   it.effect("applies each migration once, however often the file is opened", () =>
     Effect.gen(function* () {
       const file = yield* DatabaseFile.newFile
-      const brief = Brief.Brief.make("# Goal\nExport invoices.\n# Done when\nThe file opens.")
-      const create = Effect.flatMap(Store.Store, (store) => store.create(brief))
+      const accepted = DatabaseFile.accepted("# Goal\nExport invoices.\n# Done when\nThe file opens.")
+      const create = Effect.flatMap(Store.Store, (store) => store.create(accepted))
       yield* create.pipe(Effect.provide(DatabaseFile.store(file)))
       yield* create.pipe(Effect.provide(DatabaseFile.store(file)))
 

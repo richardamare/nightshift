@@ -1,10 +1,10 @@
 {
+  "id": "7203826c-c4ae-42d3-a00c-8b02dc0ab4a8",
+  "prevIds": [
+    "7531815f-8945-4d3b-a59b-6d2efbb3c56c"
+  ],
   "version": "7",
   "dialect": "sqlite",
-  "id": "18e13264-f588-40ff-99db-6a3613e23a05",
-  "prevIds": [
-    "00000000-0000-0000-0000-000000000000"
-  ],
   "ddl": [
     {
       "name": "events",
@@ -55,6 +55,16 @@
       "name": "text",
       "type": "text",
       "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "events",
+      "name": "goal",
+      "type": "text",
+      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,

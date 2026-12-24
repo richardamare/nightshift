@@ -18,8 +18,8 @@ const accept = (text: string) => Brief.accept(Schema.Text.make(text))
 const problems = (text: string): ReadonlyArray<Brief.Problem> =>
   Result.match(accept(text), { onSuccess: () => [], onFailure: (refused) => refused.problems })
 
-/** The goal of a brief as it is read from storage, which does not ask whether it would be accepted. */
-const goal = (text: string): Option.Option<Schema.Text> => Brief.goal(Brief.Brief.make(text))
+/** The goal line of a brief that is accepted. */
+const goal = (text: string): Option.Option<Schema.Text> => Result.getOrThrow(accept(text)).goal
 
 const line = (text: string): Option.Option<Schema.Text> => Option.some(Schema.Text.make(text))
 
@@ -37,8 +37,10 @@ describe("the sections of a brief", () => {
     ["with Windows line endings", complete.replaceAll("\n", "\r\n")],
     ["with a byte order mark", `\uFEFF${complete}`]
   ])("accepts a brief with both sections %s and keeps its text", (_, brief) => {
-    assert.deepStrictEqual(accept(brief), Result.succeed(Brief.Brief.make(brief)))
-    assert.deepStrictEqual(goal(brief), line("Export invoices."))
+    assert.deepStrictEqual(
+      accept(brief),
+      Result.succeed(Brief.Accepted.make({ brief: Brief.Brief.make(brief), goal: line("Export invoices.") }))
+    )
   })
 
   it("takes the first line with text under sub-headings as the goal", () => {
@@ -50,13 +52,11 @@ describe("the sections of a brief", () => {
 
   it("names both sections of an empty file", () => {
     assert.deepStrictEqual(problems(""), bothMissing)
-    assert.deepStrictEqual(goal(""), Option.none())
   })
 
   it("tells a section that is missing from one with nothing under it", () => {
     assert.deepStrictEqual(problems(doneWhen), goalMissing)
     assert.deepStrictEqual(problems(withGoal("# Goal")), goalEmpty)
-    assert.deepStrictEqual(goal(withGoal("# Goal")), Option.none())
   })
 
   it("refuses with a sentence for each problem, which says what to write", () => {

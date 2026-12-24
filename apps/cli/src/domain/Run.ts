@@ -41,7 +41,7 @@ export const parseId = (typed: string): Result.Result<Id, NotFound> =>
 
 const happened = { runId: Id, at: Schema.DateTimeUtcFromString }
 
-export const Created = Schema.TaggedStruct("RunCreated", { ...happened, brief: Brief.Brief })
+export const Created = Schema.TaggedStruct("RunCreated", { ...happened, brief: Brief.Brief, goal: Brief.Goal })
 
 export type Created = typeof Created.Type
 
@@ -67,13 +67,10 @@ export type Run = typeof Run.Type
 export const Summary = Schema.TaggedStruct("RunSummary", {
   id: Id,
   createdAt: Schema.DateTimeUtcFromString,
-  goal: Schema.OptionFromOptionalKey(Schema.Text)
+  goal: Brief.Goal
 })
 
 export type Summary = typeof Summary.Type
-
-export const summarize = ({ runId, at, brief }: Created): Summary =>
-  Summary.make({ id: runId, createdAt: at, goal: Brief.goal(brief) })
 
 /**
  * The run that these events created, with its messages in the order of the events. Events of other runs are passed

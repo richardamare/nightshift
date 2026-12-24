@@ -4,6 +4,7 @@ CREATE TABLE `events` (
 	`run_id` integer NOT NULL,
 	`at` text NOT NULL,
 	`text` text NOT NULL,
+	`goal` text,
 	CONSTRAINT "known_kind" CHECK(kind IN ('RunCreated', 'MessageAdded'))
 );
 --> statement-breakpoint

@@ -17,16 +17,13 @@ const earlier = "2026-01-02T02:00:00.000Z"
 
 const time = Schema.decodeSync(Schema.DateTimeUtcFromString)
 
-const created = (runId: number, text: string = brief): Run.Created =>
-  Run.Created.make({ runId: Run.Id.make(runId), at: time(start), brief: Brief.Brief.make(text) })
+const created = (runId: number): Run.Created =>
+  Run.Created.make({ runId: Run.Id.make(runId), at: time(start), brief: Brief.Brief.make(brief), goal: Option.none() })
 
 const added = (runId: number, at: string, text: string): Run.Event =>
   Run.MessageAdded.make({ runId: Run.Id.make(runId), at: time(at), text: Message.Text.make(text) })
 
 const message = (text: string, at: string) => Message.Message.make({ text: Message.Text.make(text), savedAt: time(at) })
-
-/** The line of the list for a run, in the form it is written in. */
-const listed = (event: Run.Created) => Schema.encodeSync(Run.Summary)(Run.summarize(event))
 
 describe("a run", () => {
   it("has the brief it was created with and its messages in the order of its events, not of the clock", () => {
@@ -69,21 +66,6 @@ describe("a run", () => {
       messages: [{ _tag: "Message", text: "first", savedAt: later }]
     })
     assert.deepStrictEqual(Schema.decodeSync(Run.Run)(written), run)
-  })
-})
-
-describe("a run in the list", () => {
-  it("has the first line of its goal", () => {
-    assert.deepStrictEqual(listed(created(7)), {
-      _tag: "RunSummary",
-      id: 7,
-      createdAt: start,
-      goal: Schema.Text.make("Export invoices.")
-    })
-  })
-
-  it("has no goal when its stored brief has none", () => {
-    assert.deepStrictEqual(listed(created(7, "no sections")), { _tag: "RunSummary", id: 7, createdAt: start })
   })
 })
 
@@ -143,17 +125,26 @@ const readEvent = Schema.decodeUnknownOption(Run.Event)
 
 const storedCreation = { _tag: "RunCreated", runId: 1, at: start, brief }
 
+const storedCreationWithGoal = { ...storedCreation, goal: "Export invoices." }
+
 const storedMessage = { _tag: "MessageAdded", runId: 1, at: start, text: "Use the new format." }
 
 describe("an event", () => {
-  it.each([storedCreation, storedMessage])("of tag $_tag is read and written back the same", (stored) => {
-    const written = readEvent(stored).pipe(Option.map(Schema.encodeSync(Run.Event)))
+  it.each([storedCreation, storedCreationWithGoal, storedMessage])(
+    "of tag $_tag is read and written back the same",
+    (stored) => {
+      const written = readEvent(stored).pipe(Option.map(Schema.encodeSync(Run.Event)))
 
-    assert.deepStrictEqual(written, Option.some(stored))
-  })
+      assert.deepStrictEqual(written, Option.some(stored))
+    }
+  )
 
   it("keeps a stored brief that would not be accepted", () => {
     assert.isTrue(Option.isSome(readEvent({ ...storedCreation, brief: "no sections" })))
+  })
+
+  it("is read from a row that holds no goal line", () => {
+    assert.deepStrictEqual(readEvent({ ...storedCreation, goal: null }), readEvent(storedCreation))
   })
 
   it.each([
@@ -162,6 +153,7 @@ describe("an event", () => {
     ["a blank message", { ...storedMessage, text: " " }],
     ["a text with a lone surrogate", { ...storedMessage, text: "\uD800" }],
     ["a brief with a lone surrogate", { ...storedCreation, brief: "\uD800" }],
+    ["a goal line with a lone surrogate", { ...storedCreation, goal: "\uD800" }],
     ["a run number that is not one", { ...storedMessage, runId: 0 }],
     ["a time that is not one", { ...storedMessage, at: "yesterday" }],
     ["another tag", { ...storedMessage, _tag: "RunRemoved" }]
