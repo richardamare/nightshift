@@ -68,7 +68,15 @@ describe("a run", () => {
   })
 
   it("comes from its events only", () => {
-    Vitest.expectTypeOf<Pick<Run.Run, "id" | "createdAt" | "brief" | "messages">>().not.toExtend<Run.Run>()
+    Vitest.expectTypeOf<typeof Run.RunFields.Type>().not.toExtend<Run.Run>()
+  })
+
+  it("is written and read by the schema of its fields", () => {
+    const run = Option.getOrThrow(Run.fromEvents([created(1), added(1, later, "first")]))
+    const written = Schema.encodeSync(Run.RunFields)(run)
+
+    assert.deepStrictEqual(written, { id: 1, createdAt: start, brief, messages: [{ text: "first", savedAt: later }] })
+    assert.deepStrictEqual(Schema.decodeSync(Run.RunFields)(written), { ...run })
   })
 })
 

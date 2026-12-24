@@ -1,23 +1,28 @@
 /** A run, whole or as one line of the list of runs, built from its events. */
 import * as Array from "effect/Array"
 import * as Brand from "effect/Brand"
-import type * as DateTime from "effect/DateTime"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 import * as Brief from "./Brief.ts"
 import type * as Event from "./Event.ts"
-import type * as Message from "./Message.ts"
+import * as Message from "./Message.ts"
 import * as RunId from "./RunId.ts"
 import * as Text from "./Text.ts"
 
-/** Only `fromEvents` gives a run, so what it holds is what its events say. */
-export type Run = {
-  readonly id: RunId.RunId
-  readonly createdAt: DateTime.Utc
-  readonly brief: Brief.Brief
+/** What a run holds. An answer that carries a run is described by this schema; reading one gives no `Run`. */
+export const RunFields = Schema.Struct({
+  id: RunId.RunId,
+  createdAt: Schema.DateTimeUtcFromString,
+  brief: Brief.Brief,
   /** In the order they were added. */
-  readonly messages: ReadonlyArray<Message.Message>
-} & Brand.Brand<"Run">
+  messages: Schema.Array(Message.Message)
+})
+
+/**
+ * A run, as `fromEvents` builds it. The brand refuses a run written by hand. It stays on an edited copy of a run, so
+ * what a run holds is what its events say only while nothing copies one with other fields.
+ */
+export type Run = typeof RunFields.Type & Brand.Brand<"Run">
 
 const run = Brand.nominal<Run>()
 
