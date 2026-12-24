@@ -17,7 +17,7 @@ const serving = Effect.gen(function* () {
   const { port, home, env } = yield* Nightshift.settings
   const server = yield* Nightshift.start({ env })
   const send = (request: Nightshift.Request) => Nightshift.send(port, request)
-  const post = (at: string, body: unknown) => send({ method: "POST", path: at, body: JSON.stringify(body) })
+  const post = (at: string, body: unknown) => send(Nightshift.posting(at, body))
   const get = (at: string) => send({ path: at })
   return { port, database: path.join(home, "nightshift.db"), stop: server.stop, send, post, get }
 })
@@ -173,7 +173,7 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
   it.effect("answers only a request that names it by its address and comes from no web page", () =>
     Effect.gen(function* () {
       const { port, send, get } = yield* serving
-      const create = { method: "POST", path: "/runs", body: JSON.stringify({ brief }) }
+      const create = Nightshift.posting("/runs", { brief })
       const own = `127.0.0.1:${port}`
       const foreign: ReadonlyArray<Nightshift.Request> = [
         { ...create, headers: { host: "evil.example" } },

@@ -24,8 +24,6 @@ const serving = <E, R>(store: Layer.Layer<Store.Store, E, R>) =>
     return port
   })
 
-const post = (path: string, body: unknown) => ({ method: "POST", path, body: JSON.stringify(body) })
-
 const brief = "# Goal\nx\n# Done when\ny"
 
 /** A word that only the defect holds. */
@@ -51,7 +49,12 @@ layer(BunServices.layer)("a handler with a defect", (it) => {
       const statuses = yield* Effect.gen(function* () {
         const port = yield* serving(broken)
         return yield* Effect.forEach(
-          [{ path: "/runs" }, post("/runs", { brief }), { path: "/runs/1" }, post("/runs/1/messages", { text: "x" })],
+          [
+            { path: "/runs" },
+            Nightshift.posting("/runs", { brief }),
+            { path: "/runs/1" },
+            Nightshift.posting("/runs/1/messages", { text: "x" })
+          ],
           (request) => Nightshift.send(port, request)
         )
       }).pipe(Effect.scoped, Effect.provide(Logger.layer([logger])))
@@ -82,9 +85,9 @@ layer(BunServices.layer)("the traces of the server", (it) => {
       yield* Effect.gen(function* () {
         const port = yield* serving(Store.layer(file))
         for (const request of [
-          post("/runs", { brief }),
-          post("/runs", { brief: refused }),
-          post("/runs/1/messages", { text }),
+          Nightshift.posting("/runs", { brief }),
+          Nightshift.posting("/runs", { brief: refused }),
+          Nightshift.posting("/runs/1/messages", { text }),
           { path: "/runs/1" },
           { path: "/runs" }
         ]) {

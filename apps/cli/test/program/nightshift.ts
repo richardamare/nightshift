@@ -78,6 +78,9 @@ export type Request = {
   readonly version?: "1.0" | "1.1"
 }
 
+/** A request that sends the value as JSON. */
+export const posting = (path: string, body: unknown): Request => ({ method: "POST", path, body: JSON.stringify(body) })
+
 /** Writes the request over a connection of its own and gives the status and the body of the answer. */
 export const send = (port: number, { method = "GET", path, headers, body = "", version = "1.1" }: Request) => {
   const written = {
