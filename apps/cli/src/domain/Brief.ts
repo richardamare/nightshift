@@ -34,6 +34,11 @@ export type Problem = typeof Problem.Type
 export class Incomplete extends Schema.TaggedError<Incomplete, { readonly brand: unique symbol }>()("BriefIncomplete", {
   problems: Schema.NonEmptyArray(Problem)
 }) {
+  /** The sections that have a problem. */
+  get sections(): ReadonlyArray<string> {
+    return this.problems.map(({ section }) => section)
+  }
+
   /** One line for each problem, which says what to write. */
   override get message(): Sentence.Sentence {
     return this.problems.map(sentenceOf).reduce((lines, line): Sentence.Sentence => `${lines}\n${line}`)

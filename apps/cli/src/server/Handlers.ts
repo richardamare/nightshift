@@ -42,9 +42,7 @@ const create = HttpApiBuilder.handler(
   Effect.fn("Server.create")(function* ({ payload }) {
     yield* Effect.annotateCurrentSpan({ byteSize: Utf8.byteSize(payload.brief) })
     const brief = yield* acceptBrief(payload.brief).pipe(
-      Effect.tapError(({ problems }) =>
-        Effect.annotateCurrentSpan({ sections: problems.map(({ section }) => section) })
-      )
+      Effect.tapError(({ sections }) => Effect.annotateCurrentSpan({ sections }))
     )
     const store = yield* Store.Store
     const id = yield* store.create(brief)
