@@ -41,6 +41,13 @@ describe("the sections of a brief", () => {
     assert.deepStrictEqual(goal(brief), line("Export invoices."))
   })
 
+  it("takes the first line with text under sub-headings as the goal", () => {
+    const brief = withGoal("# Goal", "", "## Invoices", "- Export them.", "- Print them.")
+
+    assert.deepStrictEqual(problems(brief), [])
+    assert.deepStrictEqual(goal(brief), line("- Export them."))
+  })
+
   it("names both sections of an empty file", () => {
     assert.deepStrictEqual(problems(""), bothMissing)
     assert.deepStrictEqual(goal(""), Option.none())
