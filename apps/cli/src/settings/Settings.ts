@@ -6,7 +6,7 @@ import * as Path from "effect/Path"
 import * as Schema from "@/lib/Schema.ts"
 
 /** The ports that can be set. */
-export const ports = { minimum: 1024, maximum: 65535 } as const
+const ports = { minimum: 1024, maximum: 65535 } as const
 
 /** A setting whose value cannot be used. */
 export class SettingWrong extends Schema.TaggedError<SettingWrong, { readonly brand: unique symbol }>()(

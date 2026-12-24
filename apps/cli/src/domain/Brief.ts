@@ -1,4 +1,7 @@
-/** A brief is the text that asks for a run. It is accepted when each required section has text. */
+/**
+ * A brief is the text that asks for a run. It is accepted when each required section has text. The text that is kept is
+ * the text the person wrote.
+ */
 import * as Array from "effect/Array"
 import * as Brand from "effect/Brand"
 import * as Option from "effect/Option"
@@ -60,11 +63,10 @@ export const accept = (text: Schema.Text): Result.Result<Brief, Incomplete> => {
 }
 
 /** The first line under `Goal` that says something. A stored brief is not checked again when it is read, so it may have none. */
-export const goal = (brief: Brief): Option.Option<Schema.Text> =>
-  Markdown.sections(
-    brief,
-    sections
-  )("Goal").pipe(
+export const goal = (brief: Brief): Option.Option<Schema.Text> => {
+  const linesUnder = Markdown.sections(brief, sections)
+  return linesUnder("Goal").pipe(
     Option.flatMap(Array.head),
     Option.map((line) => Schema.Text.make(line))
   )
+}

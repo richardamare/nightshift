@@ -6,6 +6,7 @@ import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Schema from "@/lib/Schema.ts"
 
+/** The number of a run, counted from 1. */
 export const Id = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(Schema.brand("RunId"))
 
 export type Id = typeof Id.Type
@@ -43,6 +44,7 @@ export const Event = Schema.Union([Created, MessageAdded]).pipe(Schema.toTaggedU
 
 export type Event = typeof Event.Type
 
+/** A run with all it holds. `fromEvents` builds one from its events, and a client reads one that was sent. */
 export const Run = Schema.TaggedStruct("Run", {
   id: Id,
   createdAt: Schema.DateTimeUtcFromString,
