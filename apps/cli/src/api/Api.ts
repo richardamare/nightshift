@@ -36,7 +36,7 @@ const runs = HttpApiGroup.make("runs").add(
   }),
   HttpApiEndpoint.get("show", "/runs/:id", {
     params,
-    success: Run.RunFields,
+    success: Run.Run,
     error: [runNotFound, StoreFailed]
   }),
   HttpApiEndpoint.post("addMessage", "/runs/:id/messages", {

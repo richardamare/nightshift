@@ -8,7 +8,7 @@ export const Text = Schema.Text.check(
 
 export type Text = typeof Text.Type
 
-export const Message = Schema.Struct({ text: Text, savedAt: Schema.DateTimeUtcFromString })
+export const Message = Schema.TaggedStruct("Message", { text: Text, savedAt: Schema.DateTimeUtcFromString })
 
 export type Message = typeof Message.Type
 

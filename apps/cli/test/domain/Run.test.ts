@@ -23,7 +23,7 @@ const created = (runId: number, text: string = brief): Run.Created =>
 const added = (runId: number, at: string, text: string): Run.Event =>
   Run.MessageAdded.make({ runId: Run.Id.make(runId), at: time(at), text: Message.Text.make(text) })
 
-const message = (text: string, at: string) => ({ text: Message.Text.make(text), savedAt: time(at) })
+const message = (text: string, at: string) => Message.Message.make({ text: Message.Text.make(text), savedAt: time(at) })
 
 /** The line of the list for a run, in the form it is written in. */
 const listed = (event: Run.Created) => Schema.encodeSync(Run.Summary)(Run.summarize(event))
@@ -57,26 +57,33 @@ describe("a run", () => {
     assert.isTrue(Option.isNone(Run.fromEvents(events)))
   })
 
-  it("comes from its events only", () => {
-    Vitest.expectTypeOf<typeof Run.RunFields.Type>().not.toExtend<Run.Run>()
-  })
-
-  it("is written and read by the schema of its fields", () => {
+  it("is written and read by its schema", () => {
     const run = Option.getOrThrow(Run.fromEvents([created(1), added(1, later, "first")]))
-    const written = Schema.encodeSync(Run.RunFields)(run)
+    const written = Schema.encodeSync(Run.Run)(run)
 
-    assert.deepStrictEqual(written, { id: 1, createdAt: start, brief, messages: [{ text: "first", savedAt: later }] })
-    assert.deepStrictEqual(Schema.decodeSync(Run.RunFields)(written), { ...run })
+    assert.deepStrictEqual(written, {
+      _tag: "Run",
+      id: 1,
+      createdAt: start,
+      brief,
+      messages: [{ _tag: "Message", text: "first", savedAt: later }]
+    })
+    assert.deepStrictEqual(Schema.decodeSync(Run.Run)(written), run)
   })
 })
 
 describe("a run in the list", () => {
   it("has the first line of its goal", () => {
-    assert.deepStrictEqual(listed(created(7)), { id: 7, createdAt: start, goal: Schema.Text.make("Export invoices.") })
+    assert.deepStrictEqual(listed(created(7)), {
+      _tag: "RunSummary",
+      id: 7,
+      createdAt: start,
+      goal: Schema.Text.make("Export invoices.")
+    })
   })
 
   it("has no goal when its stored brief has none", () => {
-    assert.deepStrictEqual(listed(created(7, "no sections")), { id: 7, createdAt: start })
+    assert.deepStrictEqual(listed(created(7, "no sections")), { _tag: "RunSummary", id: 7, createdAt: start })
   })
 })
 

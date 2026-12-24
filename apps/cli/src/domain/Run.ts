@@ -1,6 +1,5 @@
 /** A run: its id, what happened to it, and what those events add up to. */
 import * as Array from "effect/Array"
-import * as Brand from "effect/Brand"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Brief from "@/domain/Brief.ts"
@@ -37,8 +36,7 @@ export const Event = Schema.Union([Created, MessageAdded]).pipe(Schema.toTaggedU
 
 export type Event = typeof Event.Type
 
-/** What a run holds. Reading the written form by this schema gives these fields and not a `Run`. */
-export const RunFields = Schema.Struct({
+export const Run = Schema.TaggedStruct("Run", {
   id: Id,
   createdAt: Schema.DateTimeUtcFromString,
   brief: Brief.Brief,
@@ -46,16 +44,10 @@ export const RunFields = Schema.Struct({
   messages: Schema.Array(Message.Message)
 })
 
-/**
- * A run, as `fromEvents` builds it. The brand refuses a run written by hand. It stays on an edited copy of a run, so
- * what a run holds is what its events say only while nothing copies one with other fields.
- */
-export type Run = typeof RunFields.Type & Brand.Brand<"Run">
-
-const run = Brand.nominal<Run>()
+export type Run = typeof Run.Type
 
 /** One line of the list of runs. */
-export const Summary = Schema.Struct({
+export const Summary = Schema.TaggedStruct("RunSummary", {
   id: Id,
   createdAt: Schema.DateTimeUtcFromString,
   goal: Schema.OptionFromOptionalKey(Schema.Text)
@@ -63,11 +55,8 @@ export const Summary = Schema.Struct({
 
 export type Summary = typeof Summary.Type
 
-export const summarize = (created: Created): Summary => ({
-  id: created.runId,
-  createdAt: created.at,
-  goal: Brief.goal(created.brief)
-})
+export const summarize = ({ runId, at, brief }: Created): Summary =>
+  Summary.make({ id: runId, createdAt: at, goal: Brief.goal(brief) })
 
 /**
  * The run that these events created, with its messages in the order of the events. Events of other runs are passed
@@ -75,15 +64,15 @@ export const summarize = (created: Created): Summary => ({
  */
 export const fromEvents = (events: ReadonlyArray<Event>): Option.Option<Run> =>
   Array.findFirst(events, Event.guards.RunCreated).pipe(
-    Option.map((created) =>
-      run({
-        id: created.runId,
-        createdAt: created.at,
-        brief: created.brief,
+    Option.map(({ runId, at, brief }) =>
+      Run.make({
+        id: runId,
+        createdAt: at,
+        brief,
         messages: events
           .filter(Event.guards.MessageAdded)
-          .filter((added) => added.runId === created.runId)
-          .map((added) => ({ text: added.text, savedAt: added.at }))
+          .filter((added) => added.runId === runId)
+          .map((added) => Message.Message.make({ text: added.text, savedAt: added.at }))
       })
     )
   )

@@ -53,12 +53,13 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
       assert.deepStrictEqual(
         shown,
         answered(200, {
+          _tag: "Run",
           id: 1,
           createdAt,
           brief,
           messages: [
-            { text: "first", savedAt: messages[0]?.savedAt },
-            { text: "  second\n", savedAt: messages[1]?.savedAt }
+            { _tag: "Message", text: "first", savedAt: messages[0]?.savedAt },
+            { _tag: "Message", text: "  second\n", savedAt: messages[1]?.savedAt }
           ]
         })
       )
@@ -68,8 +69,8 @@ layer(BunServices.layer)("the server over HTTP", (it) => {
       assert.deepStrictEqual(
         yield* get("/runs"),
         answered(200, [
-          { id: 2, createdAt: other.createdAt, goal: "Přehled účtů 🧾" },
-          { id: 1, createdAt, goal: "Export invoices." }
+          { _tag: "RunSummary", id: 2, createdAt: other.createdAt, goal: "Přehled účtů 🧾" },
+          { _tag: "RunSummary", id: 1, createdAt, goal: "Export invoices." }
         ])
       )
     })
