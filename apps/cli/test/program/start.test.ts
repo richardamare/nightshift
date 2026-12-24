@@ -16,6 +16,16 @@ const cannotStart = (env: Record<string, string | undefined>, sentence: string) 
     assert.deepStrictEqual({ exitCode, stdout, stderr }, { exitCode: 1, stdout: "", stderr: `${sentence}\n` })
   })
 
+/** A data folder of the test's own whose database file is full of rubbish, and what `serve` says about it. */
+const rubbish = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const home = yield* Nightshift.newFolder
+  const file = path.join(home, "nightshift.db")
+  yield* fileSystem.writeFileString(file, "rubbish\n".repeat(200))
+  return { home, sentence: `The database ${file} cannot be opened: file is not a database.` }
+})
+
 /** Whether a connection to the port on this address is taken within a second. */
 const reaches = (host: string, port: number) =>
   Effect.callback<boolean>((resume) => {
@@ -145,18 +155,11 @@ layer(BunServices.layer)("starting the server", (it) => {
 
   it.effect("opens the database before the port, so a file it cannot use comes first", () =>
     Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
       const { env } = yield* Nightshift.settings
       yield* Nightshift.start({ env })
-      const home = yield* Nightshift.newFolder
-      const file = path.join(home, "nightshift.db")
-      yield* fileSystem.writeFileString(file, "rubbish\n".repeat(200))
+      const { home, sentence } = yield* rubbish
 
-      yield* cannotStart(
-        { ...env, NIGHTSHIFT_HOME: home },
-        `The database ${file} cannot be opened: file is not a database.`
-      )
+      yield* cannotStart({ ...env, NIGHTSHIFT_HOME: home }, sentence)
     })
   )
 
@@ -208,17 +211,10 @@ layer(BunServices.layer)("starting the server", (it) => {
 
   it.effect("says that a file full of rubbish is no database", () =>
     Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
       const { env } = yield* Nightshift.settings
-      const home = yield* Nightshift.newFolder
-      const file = path.join(home, "nightshift.db")
-      yield* fileSystem.writeFileString(file, "rubbish\n".repeat(200))
+      const { home, sentence } = yield* rubbish
 
-      yield* cannotStart(
-        { ...env, NIGHTSHIFT_HOME: home },
-        `The database ${file} cannot be opened: file is not a database.`
-      )
+      yield* cannotStart({ ...env, NIGHTSHIFT_HOME: home }, sentence)
     })
   )
 })
