@@ -69,6 +69,7 @@ Runs and messages are in one table of SQLite, `events`. A run is the row of its 
 - While another program holds the write lock of the database, a save waits up to 5 s and then fails, and nothing of it is kept. SQLite is called synchronously, so the whole server waits with it.
 - A start takes the write lock for the migrations. It waits up to 5 s while another program holds the database, and then refuses.
 - Nothing stops two servers on different ports from using one data folder. A save takes the write lock before it reads, so two runs do not get one id.
+- A text made to be slow can hold up the server for seconds while it is checked.
 - SQLite keeps `nightshift.db-wal` and `nightshift.db-shm` beside the database file. A copy of `nightshift.db` alone can miss what was saved last.
 
 [Drizzle](https://orm.drizzle.team) reads and writes the table. Its version is a release candidate, because the stable version has no driver for Effect 4. Of `apps/cli/src` only `store` imports it, and a lint rule holds that.
