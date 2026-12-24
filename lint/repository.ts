@@ -19,25 +19,31 @@ const withoutGitRepository = {
   GIT_COMMON_DIR: undefined
 }
 
+/** The text of all the bytes of a stream, a byte order mark included. */
+const printed = <E, R>(stream: Stream.Stream<Uint8Array, E, R>) =>
+  Effect.map(Stream.mkUint8Array(stream), (bytes) => new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes))
+
 /**
  * Runs a program in a folder and collects what it prints and how it ends. Git in that program finds the repository from
  * the folder. The program gets this process's environment with the given variables set over it, and without the ones
- * that are given as `undefined`.
+ * that are given as `undefined`. Its standard input holds the given bytes, when there are any.
  */
-export const run = (folder: string, command: ReadonlyArray<string>, env: Record<string, string | undefined> = {}) =>
+export const run = (
+  folder: string,
+  command: ReadonlyArray<string>,
+  env: Record<string, string | undefined> = {},
+  input?: Uint8Array
+) =>
   Effect.gen(function* () {
     const [program = "", ...args] = command
     const child = yield* ChildProcess.make(program, args, {
       cwd: folder,
       env: { ...withoutGitRepository, ...env },
-      extendEnv: true
+      extendEnv: true,
+      ...(input === undefined ? {} : { stdin: Stream.make(input) })
     })
     const [stdout, stderr, exitCode] = yield* Effect.all(
-      [
-        Stream.mkString(Stream.decodeText(child.stdout)),
-        Stream.mkString(Stream.decodeText(child.stderr)),
-        child.exitCode
-      ],
+      [printed(child.stdout), printed(child.stderr), child.exitCode],
       { concurrency: "unbounded" }
     )
     return { stdout, stderr, exitCode }
