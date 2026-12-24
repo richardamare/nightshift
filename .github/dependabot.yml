@@ -15,6 +15,9 @@ updates:
       # Effect and its packages are pinned to one version, so their updates share a pull request.
       effect:
         patterns: ["effect", "@effect/platform-bun", "@effect/sql-sqlite-bun", "@effect/vitest"]
+      # drizzle-kit writes the migrations that drizzle-orm applies, so the two keep one version.
+      drizzle:
+        patterns: ["drizzle-kit", "drizzle-orm"]
       # @effect/tsgo checks types with its own build of TypeScript, so its minor and patch updates share this one with typescript.
       tooling:
         patterns:
