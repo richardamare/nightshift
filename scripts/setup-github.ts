@@ -4,10 +4,14 @@
  *
  * Usage: bun run setup:github <owner/name>
  */
-import { $ } from "bun"
+import * as BunShell from "bun"
+import * as Schema from "effect/Schema"
 
 type Method = "GET" | "PATCH" | "POST" | "PUT"
-type Named = { readonly id: number; readonly name: string }
+
+/** What the script reads of a label or a ruleset in GitHub's answer. */
+const Named = Schema.Struct({ id: Schema.Int, name: Schema.String })
+const decodeNamedList = Schema.decodeUnknownSync(Schema.Array(Named))
 
 const settings = {
   visibility: "public",
@@ -84,16 +88,17 @@ if (repo === undefined || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
 
 const send = async (method: Method, path: string, body?: object): Promise<void> => {
   const target = `repos/${repo}${path}`
-  if (body === undefined) await $`gh api --method ${method} ${target}`.quiet()
-  else await $`gh api --method ${method} ${target} --input - < ${new Response(JSON.stringify(body))}`.quiet()
+  if (body === undefined) await BunShell.$`gh api --method ${method} ${target}`.quiet()
+  else await BunShell.$`gh api --method ${method} ${target} --input - < ${new Response(JSON.stringify(body))}`.quiet()
 }
 
-const list = async (path: string): Promise<ReadonlyArray<Named>> => $`gh api ${`repos/${repo}${path}`}`.json()
+const list = async (path: string) => decodeNamedList(await BunShell.$`gh api ${`repos/${repo}${path}`}`.json())
 
 const ensureRepository = async (): Promise<void> => {
-  if ((await $`gh repo view ${repo}`.quiet().nothrow()).exitCode !== 0) await $`gh repo create ${repo} --public`
-  if ((await $`git remote get-url origin`.quiet().nothrow()).exitCode !== 0) {
-    await $`git remote add origin ${`https://github.com/${repo}.git`}`
+  if ((await BunShell.$`gh repo view ${repo}`.quiet().nothrow()).exitCode !== 0)
+    await BunShell.$`gh repo create ${repo} --public`
+  if ((await BunShell.$`git remote get-url origin`.quiet().nothrow()).exitCode !== 0) {
+    await BunShell.$`git remote add origin ${`https://github.com/${repo}.git`}`
   }
 }
 
@@ -115,9 +120,9 @@ const applyLabels = async (): Promise<void> => {
   const wanted = new Set(labels.map((label) => label.name))
   const unwanted = (await list("/labels?per_page=100")).filter((label) => !wanted.has(label.name))
   await Promise.all([
-    ...unwanted.map(({ name }) => $`gh label delete ${name} --repo ${repo} --yes`.quiet()),
+    ...unwanted.map(({ name }) => BunShell.$`gh label delete ${name} --repo ${repo} --yes`.quiet()),
     ...labels.map(({ name, color, description }) =>
-      $`gh label create ${name} --repo ${repo} --color ${color} --description ${description} --force`.quiet()
+      BunShell.$`gh label create ${name} --repo ${repo} --color ${color} --description ${description} --force`.quiet()
     )
   ])
 }
@@ -140,10 +145,9 @@ for (const [title, apply] of steps) {
   console.log(`==> ${title}`)
   try {
     // Each step builds on the one before it.
-    // oxlint-disable-next-line no-await-in-loop
     await apply()
   } catch (error) {
-    console.error(error instanceof $.ShellError ? error.stderr.toString() : error)
+    console.error(error instanceof BunShell.$.ShellError ? error.stderr.toString() : error)
     process.exit(1)
   }
 }
