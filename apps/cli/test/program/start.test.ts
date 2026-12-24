@@ -16,11 +16,18 @@ const cannotStart = (env: Record<string, string | undefined>, sentence: string) 
     assert.deepStrictEqual({ exitCode, stdout, stderr }, { exitCode: 1, stdout: "", stderr: `${sentence}\n` })
   })
 
-/** Whether a connection to the port on this address is taken. */
+/** Whether a connection to the port on this address is taken within a second. */
 const reaches = (host: string, port: number) =>
   Effect.callback<boolean>((resume) => {
-    const socket = Net.connect(port, host, () => resume(Effect.succeed(true)))
-    socket.on("error", () => resume(Effect.succeed(false)))
+    const socket = Net.connect(port, host)
+    const answer = (taken: boolean) => {
+      socket.destroy()
+      resume(Effect.succeed(taken))
+    }
+    // Some interfaces drop a connection to their own address instead of refusing it.
+    socket.setTimeout(1000, () => answer(false))
+    socket.on("connect", () => answer(true))
+    socket.on("error", () => answer(false))
     return Effect.sync(() => socket.destroy())
   })
 
@@ -106,9 +113,9 @@ layer(BunServices.layer)("starting the server", (it) => {
         .filter((address) => address.family === "IPv4" && !address.internal)
 
       assert.isTrue(yield* reaches("127.0.0.1", port))
-      for (const host of ["::1", ...others.map(({ address }) => address)]) {
-        assert.isFalse(yield* reaches(host, port), host)
-      }
+      const hosts = ["::1", ...others.map(({ address }) => address)]
+      const taken = yield* Effect.filter(hosts, (host) => reaches(host, port), { concurrency: "unbounded" })
+      assert.deepStrictEqual(taken, [])
     })
   )
 
