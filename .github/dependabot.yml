@@ -12,10 +12,10 @@ updates:
       include: scope
     labels: [dependencies]
     groups:
-      # Effect and its packages are released together and pinned to one version.
+      # Effect and its packages are pinned to one version, so their updates share a pull request.
       effect:
         patterns: ["effect", "@effect/platform-bun", "@effect/sql-sqlite-bun", "@effect/vitest"]
-      # @effect/tsgo checks types with its own build of TypeScript, so the two move together.
+      # @effect/tsgo checks types with its own build of TypeScript, so its minor and patch updates share this one with typescript.
       tooling:
         patterns:
           [
