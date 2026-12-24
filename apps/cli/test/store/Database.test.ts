@@ -1,12 +1,9 @@
 import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Drizzle from "drizzle-orm"
-import * as Cause from "effect/Cause"
 import * as Effect from "effect/Effect"
-import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
-import type * as Tracer from "effect/Tracer"
 import * as Brief from "@/domain/Brief.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
@@ -16,24 +13,12 @@ import * as DatabaseFile from "./databaseFile.ts"
 /** Opens the database in the file and closes it again. */
 const open = (file: string) => Database.Database.pipe(Effect.provide(Database.layer(file)))
 
-/**
- * What an exporter takes from the spans: their names, attributes and events, and of a failure its name, message and
- * stack. The fields of an error stay behind.
- */
-const exported = (spans: ReadonlyArray<Tracer.NativeSpan>) =>
-  spans.map((span) => {
-    const exit = Recording.exitOf(span)
-    const failures = Exit.isFailure(exit) ? Cause.prettyErrors(exit.cause, { includeCauseInStack: true }) : []
-    const taken = failures.map(({ name, message, stack }) => [name, message, stack])
-    return [span.name, [...span.attributes], span.events, taken]
-  })
-
 /** Fails the work inside a span and gives its error, with every string an exporter would take that names the path. */
 const failingAt = <A, E, R>(path: string, work: Effect.Effect<A, E, R>) =>
   Effect.gen(function* () {
     const { spans, tracer } = Recording.recording()
     const error = yield* work.pipe(Effect.withSpan("caller"), Effect.withTracer(tracer), Effect.flip)
-    const strings = Recording.stringsIn(exported(spans))
+    const strings = Recording.stringsIn(spans.map(Recording.exported))
     // The name of the error is there, so the search reaches into the failure of the span.
     assert.isTrue(strings.some((found) => found.includes("caller")))
     return { error, named: strings.filter((found) => found.includes(path)), strings }

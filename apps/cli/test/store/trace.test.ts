@@ -57,7 +57,7 @@ layer(BunServices.layer)("the traces of the store", (it) => {
       assert.deepStrictEqual(attributesOf("Store.show")[0], { runId: 1, messageCount: 1 })
       assert.strictEqual(attributesOf("Store.list").length, 1)
 
-      const strings = Recording.stringsIn(spans.map(Recording.exported))
+      const strings = Recording.stringsIn(spans.map(Recording.whole))
       // The statements and what SQLite said are there, so the search reaches into the failures.
       assert.isTrue(strings.some((found) => found.includes('insert into "events"')))
       assert.isTrue(strings.some((found) => found.includes("stopped by the test")))

@@ -7,13 +7,21 @@ import * as Tracer from "effect/Tracer"
 export const exitOf = (span: Tracer.NativeSpan): Exit.Exit<unknown, unknown> =>
   "exit" in span.status ? span.status.exit : Exit.void
 
-/** What an exporter could take from a span. The value of an effect that succeeded is not part of it. */
+/**
+ * What an exporter takes from a span: its name, attributes and events, and of a failure the name, message and stack.
+ * The fields of an error stay behind, and so does the value of an effect that succeeded.
+ */
 export const exported = (span: Tracer.NativeSpan) => {
   const exit = exitOf(span)
-  const failure = Exit.isFailure(exit)
-    ? [exit.cause, Cause.prettyErrors(exit.cause, { includeCauseInStack: true })]
-    : []
-  return [span.name, [...span.attributes], span.events, failure]
+  const failures = Exit.isFailure(exit) ? Cause.prettyErrors(exit.cause, { includeCauseInStack: true }) : []
+  const taken = failures.map(({ name, message, stack }) => [name, message, stack])
+  return [span.name, [...span.attributes], span.events, taken]
+}
+
+/** All that a span holds, the fields of the errors that ended it included. */
+export const whole = (span: Tracer.NativeSpan) => {
+  const exit = exitOf(span)
+  return [exported(span), Exit.isFailure(exit) ? exit.cause : []]
 }
 
 /**

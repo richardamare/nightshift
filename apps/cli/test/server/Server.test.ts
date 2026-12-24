@@ -45,7 +45,7 @@ layer(BunServices.layer)("a handler with a defect", (it) => {
       const line = [["A request failed for a reason nobody foresaw."], []]
       assert.deepStrictEqual(logged, [line, line, line, line])
 
-      const strings = Recording.stringsIn(spans.map(Recording.exported))
+      const strings = Recording.stringsIn(spans.map(Recording.whole))
       // The neutral defect is there, so the search reaches into the failures of the spans.
       assert.isTrue(strings.includes("Nightshift failed for a reason nobody foresaw."))
       assert.deepStrictEqual(
