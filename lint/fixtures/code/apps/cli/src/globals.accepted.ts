@@ -1,7 +1,7 @@
 import * as Console from "effect/Console"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
-import * as Schema from "effect/Schema"
+import * as Schema from "@/lib/Schema.ts"
 
 export const program = Effect.gen(function* () {
   const now = yield* DateTime.now

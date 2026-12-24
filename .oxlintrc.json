@@ -98,6 +98,8 @@
         "no-restricted-properties": ["error", { "object": "Math", "property": "random" }]
       }
     },
+    // What each folder of src may import is the setting of no-restricted-imports below. A later block replaces that
+    // whole setting for its files, so each block says everything that its files must not import.
     {
       // Only the store speaks to the database, so an update of Drizzle or of Effect's SQL touches one folder.
       "files": ["apps/cli/src/**"],
@@ -106,6 +108,14 @@
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              { "name": "effect", "message": "Import each module of effect from its own path." },
+              {
+                "name": "effect/Schema",
+                "message": "Import @/lib/Schema.ts, which holds Effect's schemas and our own."
+              },
+              { "name": "marked", "message": "Only src/lib/Markdown.ts reads Markdown with marked." }
+            ],
             "patterns": [
               {
                 "group": [
@@ -126,9 +136,104 @@
       }
     },
     {
+      "files": ["apps/cli/src/store/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "effect", "message": "Import each module of effect from its own path." },
+              {
+                "name": "effect/Schema",
+                "message": "Import @/lib/Schema.ts, which holds Effect's schemas and our own."
+              },
+              { "name": "marked", "message": "Only src/lib/Markdown.ts reads Markdown with marked." }
+            ]
+          }
+        ]
+      }
+    },
+    {
       // The domain knows nothing of SQL, HTTP, the command line or Bun. It imports plain data only: these modules of
-      // effect, marked and its own files.
+      // effect, src/lib and its own files.
       "files": ["apps/cli/src/domain/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**",
+                  "!effect/Array",
+                  "!effect/Brand",
+                  "!effect/DateTime",
+                  "!effect/Option",
+                  "!effect/Result",
+                  "!@/lib/*",
+                  "!@/domain/*"
+                ],
+                "message": "The domain imports only plain data. Add a module of effect to this list when it is that."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // src/lib knows nothing of Nightshift. It imports these modules of effect and its own files.
+      "files": ["apps/cli/src/lib/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**",
+                  "!effect/Array",
+                  "!effect/Brand",
+                  "!effect/DateTime",
+                  "!effect/Option",
+                  "!effect/Result",
+                  "!@/lib/*"
+                ],
+                "message": "src/lib imports only plain data and its own files. Add a module of effect to this list when it is that."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // The one file that reads Effect's schemas, to hand them on with our own.
+      "files": ["apps/cli/src/lib/Schema.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "**",
+                  "!effect/Array",
+                  "!effect/Brand",
+                  "!effect/DateTime",
+                  "!effect/Option",
+                  "!effect/Result",
+                  "!effect/Schema",
+                  "!@/lib/*"
+                ],
+                "message": "src/lib imports only plain data and its own files. Add a module of effect to this list when it is that."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // The one file that reads Markdown.
+      "files": ["apps/cli/src/lib/Markdown.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -144,10 +249,9 @@
                   "!effect/Result",
                   "!marked",
                   "**/*/marked",
-                  "!@/domain/*",
                   "!@/lib/*"
                 ],
-                "message": "The domain imports only plain data. Add a module of effect to this list when it is that."
+                "message": "src/lib imports only plain data and its own files. Add a module of effect to this list when it is that."
               }
             ]
           }
