@@ -44,6 +44,10 @@ const Heading = Schema.Struct({ type: Schema.Literal("heading"), depth: Schema.I
 
 const asHeading = Schema.decodeUnknownOption(Heading)
 
+const CodeBlock = Schema.Struct({ type: Schema.Literal("code"), text: Schema.String })
+
+const asCodeBlock = Schema.decodeUnknownOption(CodeBlock)
+
 /** Headings and section names are compared in this form. */
 const comparable = (name: string): string => name.trim().toLowerCase()
 
@@ -68,17 +72,24 @@ const saysSomething = (line: string): boolean => {
 
 const trimmedLines = (text: string): ReadonlyArray<string> => text.split("\n").map((line) => line.trim())
 
-/**
- * The lines of a block that say something. Blank lines, sub-headings, HTML comments, code fences and list or quote
- * markers with nothing after them say nothing. Inside a code block every other line is code, markers included.
- */
-const textLines = (token: Marked.Token): ReadonlyArray<string> => {
+/** The lines that say something in a block that is not code. */
+const proseLines = (token: Marked.Token): ReadonlyArray<string> => {
   if (token.type === "space" || token.type === "heading") return []
-  if (token.type === "code") return trimmedLines(token.text).filter((line) => line !== "")
   const uncommented = token.raw.replace(commentOrCodeSpan, (match) => (match.startsWith("<!--") ? "" : match))
   const visible = token.type === "html" ? uncommented.replace(unclosedComment, "") : uncommented
   return trimmedLines(visible).filter(saysSomething)
 }
+
+/**
+ * The lines of a block that say something. Blank lines, sub-headings, HTML comments, code fences and list or quote
+ * markers with nothing after them say nothing. In a code block at the top level every other line is code, comments and
+ * markers included.
+ */
+const textLines = (token: Marked.Token): ReadonlyArray<string> =>
+  Option.match(asCodeBlock(token), {
+    onNone: () => proseLines(token),
+    onSome: ({ text }) => trimmedLines(text).filter((line) => line !== "")
+  })
 
 const endsSection = (token: Marked.Token, depth: number): boolean =>
   Option.exists(asHeading(token), (next) => next.depth <= depth || sectionNames.includes(comparable(next.text)))
