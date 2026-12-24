@@ -1,27 +1,95 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "jsPlugins": ["./lint/plugin.ts"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
   },
+  "options": {
+    // Only oxlint-disable comments switch a rule off, so lint/directives.ts has one kind of comment to check.
+    "respectEslintDisableDirectives": false
+  },
   "rules": {
+    "nightshift/namespace-import": [
+      "error",
+      // @effect/vitest's test functions are read by their names in every test file.
+      { "allowedNamedImports": { "@effect/vitest": ["describe", "it", "assert", "layer"] } }
+    ],
     "typescript/no-explicit-any": "error",
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-class-instance-assignment": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/no-unsafe-enum-assignment": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unsafe-unary-minus": "error",
     "typescript/no-non-null-assertion": "error",
-    "typescript/ban-ts-comment": "error",
+    "typescript/ban-ts-comment": ["error", { "ts-expect-error": true, "ts-ignore": true, "ts-nocheck": true }],
     "typescript/consistent-type-imports": "error",
     "typescript/consistent-type-definitions": ["error", "type"],
     "typescript/switch-exhaustiveness-check": "error",
     "typescript/no-floating-promises": "error",
     "import/no-default-export": "error",
+    "import/no-cycle": ["error", { "ignoreTypes": false }],
+    "no-unused-vars": "error",
     "no-nested-ternary": "error"
   },
   "overrides": [
     {
-      "files": ["**/*.config.ts"],
+      // Their tools load a default export: Vitest and commitlint from a config file, oxlint from its plugin.
+      "files": ["**/*.config.ts", "lint/plugin.ts"],
       "rules": {
         "import/no-default-export": "off"
       }
+    },
+    {
+      // The product is written with Effect only. Scripts, hooks and tests may use Bun, Node and async functions.
+      "files": ["apps/cli/src/**"],
+      "rules": {
+        "nightshift/effect-only": "error",
+        "oxc/no-async-await": "error",
+        "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+        "no-restricted-globals": [
+          "error",
+          {
+            // global, self and window are listed because checkGlobalObject does not follow global.
+            "globals": [
+              "Promise",
+              "Date",
+              "process",
+              "JSON",
+              "console",
+              "globalThis",
+              "global",
+              "self",
+              "window",
+              "fetch",
+              "setTimeout",
+              "setInterval",
+              "setImmediate",
+              "clearTimeout",
+              "clearInterval",
+              "clearImmediate",
+              "queueMicrotask",
+              "Bun",
+              "crypto",
+              "performance",
+              "Temporal",
+              "require"
+            ],
+            "checkGlobalObject": true
+          }
+        ],
+        "no-restricted-properties": ["error", { "object": "Math", "property": "random" }]
+      }
     }
-  ]
+  ],
+  // The examples in lint/fixtures break the rules on purpose; lint/test/rules.test.ts checks them.
+  "ignorePatterns": ["lint/fixtures"]
 }

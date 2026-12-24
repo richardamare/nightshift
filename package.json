@@ -10,7 +10,7 @@
     "check": "bun run fmt:check && bun run lint && bun run unused && bun run typecheck && bun run test",
     "fmt": "oxfmt . .claude .github",
     "fmt:check": "oxfmt --check . .claude .github",
-    "lint": "oxlint --type-aware --deny-warnings . .claude",
+    "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives --disable-nested-config . .claude",
     "unused": "knip --treat-config-hints-as-errors",
     "typecheck": "effect-tsgo tsc",
     "test": "bun --bun vitest run",
