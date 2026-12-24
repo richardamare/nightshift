@@ -11,13 +11,14 @@
     "fmt": "oxfmt . .claude .github",
     "fmt:check": "oxfmt --check . .claude .github",
     "lint": "oxlint --type-aware --deny-warnings . .claude",
-    "typecheck": "tsc",
+    "typecheck": "effect-tsgo tsc",
     "setup:github": "bun scripts/setup-github.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
     "@commitlint/types": "21.3.0",
+    "@effect/tsgo": "0.79.0",
     "@nightshift/cli": "workspace:*",
     "@types/bun": "1.5.0",
     "lefthook": "2.3.3",
