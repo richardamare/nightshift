@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "prepare": "lefthook install",
+    "nightshift": "apps/cli/src/main.ts",
     "check": "bun run fmt:check && bun run lint && bun run unused && bun run typecheck && bun run test",
     "fmt": "oxfmt . .claude .github",
     "fmt:check": "oxfmt --check . .claude .github",
