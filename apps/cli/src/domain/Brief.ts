@@ -94,7 +94,7 @@ const textLines = (token: Marked.Token): ReadonlyArray<string> =>
 const endsSection = (token: Marked.Token, depth: number): boolean =>
   Option.exists(asHeading(token), (next) => next.depth <= depth || sectionNames.includes(comparable(next.text)))
 
-/** The lines with text in every section of this name, or none when the brief has no such heading. */
+/** The lines that say something in every section of this name, or none when the brief has no such heading. */
 const linesUnder = (tokens: ReadonlyArray<Marked.Token>, section: Section): Option.Option<ReadonlyArray<string>> => {
   const bodies = tokens.flatMap((token, index) =>
     Option.toArray(asHeading(token))
