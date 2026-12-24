@@ -7,3 +7,5 @@ export const inString = "// oxlint-disable"
 export const inTemplate = `/* oxlint-disable */`
 
 export const inPattern = /oxlint-disable/
+
+// Prose that mentions @ts-nocheck after its first word switches nothing off.

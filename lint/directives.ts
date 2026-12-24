@@ -1,8 +1,8 @@
 /**
  * Refuses what would switch a check off unexplained, in every code file that Git tracks or would track: a disable
- * comment of oxlint that does not name its rules and give a reason, and every Effect diagnostics directive. It runs apart
- * from oxlint, because one blanket disable comment silences every rule of oxlint in its file, a rule about such comments
- * included.
+ * comment of oxlint that does not name its rules and give a reason, every comment that turns the type check off for its
+ * file, and every Effect diagnostics directive. It runs apart from oxlint, because one blanket disable comment silences
+ * every rule of oxlint in its file, a rule about such comments included.
  */
 import * as BunRuntime from "@effect/platform-bun/BunRuntime"
 import * as BunServices from "@effect/platform-bun/BunServices"
@@ -22,6 +22,12 @@ const effectDirective = "\u0040effect-diagnostics"
 
 /** The only form of disable comment that is accepted: the rules it switches off, ` -- ` and the reason. */
 const namedAndReasoned = /^oxlint-disable(?:-next-line|-line)?\s+[@a-z][\w@/-]*(?:\s*,\s*[@a-z][\w@/-]*)*\s+--\s+\S/
+
+/**
+ * The text of a line comment that the compiler reads as the switch for its whole file: after two or three slashes, in
+ * any letter case. oxlint's ban-ts-comment does not report every such spelling.
+ */
+const typeCheckSwitch = /^\/?\s*@ts-nocheck/i
 
 /** White space around a comment's text as oxlint sees it, which includes the next-line character U+0085. */
 const surroundingSpace = /^[\s\u0085]+|[\s\u0085]+$/g
@@ -45,6 +51,12 @@ const check = (file: string, source: string): ReadonlyArray<Problem> => {
       line: lineAt(comment.start),
       message: "a disable comment names its rules and gives the reason: oxlint-disable-next-line <rule> -- <reason>"
     }))
+  const typesOff = comments
+    .filter((comment) => comment.type === "Line" && typeCheckSwitch.test(comment.value))
+    .map((comment) => ({
+      line: lineAt(comment.start),
+      message: "@ts-nocheck switches the type check off; fix the code instead"
+    }))
   const effectOff = source
     .split("\n")
     .flatMap((text, index) =>
@@ -53,7 +65,7 @@ const check = (file: string, source: string): ReadonlyArray<Problem> => {
         : []
     )
 
-  return [...unparsed, ...unexplained, ...effectOff]
+  return [...unparsed, ...unexplained, ...typesOff, ...effectOff]
 }
 
 /** Ends the program with exit code 1 after the problems are printed, without a report of the error itself. */
