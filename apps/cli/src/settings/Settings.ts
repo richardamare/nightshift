@@ -11,13 +11,13 @@ export const ports = { minimum: 1024, maximum: 65535 } as const
 /** A setting whose value cannot be used. */
 export class SettingWrong extends Schema.TaggedError<SettingWrong, { readonly brand: unique symbol }>()(
   "SettingWrong",
-  { name: Schema.Literals(["NIGHTSHIFT_PORT", "NIGHTSHIFT_HOME"]) }
+  { setting: Schema.Literals(["NIGHTSHIFT_PORT", "NIGHTSHIFT_HOME"]) }
 ) {}
 
 /** The port of the server: `NIGHTSHIFT_PORT`, or 4747. */
 export const port = Config.schema(Schema.Int.check(Schema.isBetween(ports)), "NIGHTSHIFT_PORT").pipe(
   Config.withDefault(4747),
-  Effect.mapError(() => new SettingWrong({ name: "NIGHTSHIFT_PORT" }))
+  Effect.mapError(() => new SettingWrong({ setting: "NIGHTSHIFT_PORT" }))
 )
 
 /**
@@ -32,4 +32,4 @@ export const home = Effect.gen(function* () {
     onSome: Effect.succeed
   })
   return path.resolve(folder)
-}).pipe(Effect.mapError(() => new SettingWrong({ name: "NIGHTSHIFT_HOME" })))
+}).pipe(Effect.mapError(() => new SettingWrong({ setting: "NIGHTSHIFT_HOME" })))

@@ -9,7 +9,7 @@ import * as Settings from "../../src/settings/Settings.ts"
 const from = <A, E, R>(env: Record<string, string>, setting: Effect.Effect<A, E, R>) =>
   setting.pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env))))
 
-const wrong = (name: "NIGHTSHIFT_PORT" | "NIGHTSHIFT_HOME") => new Settings.SettingWrong({ name })
+const wrong = (setting: "NIGHTSHIFT_PORT" | "NIGHTSHIFT_HOME") => new Settings.SettingWrong({ setting })
 
 layer(BunServices.layer)("the settings", (it) => {
   it.effect("take the port from NIGHTSHIFT_PORT, from 1024 to 65535, and 4747 without it", () =>
