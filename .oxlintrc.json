@@ -92,6 +92,33 @@
       }
     },
     {
+      // Only the store speaks to the database, so an update of Drizzle or of Effect's SQL touches one folder.
+      "files": ["apps/cli/src/**"],
+      "excludeFiles": ["apps/cli/src/store/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "drizzle-orm",
+                  "drizzle-orm/**",
+                  "drizzle-kit",
+                  "drizzle-kit/**",
+                  "effect/sql",
+                  "effect/sql/**",
+                  "@effect/sql-*",
+                  "@effect/sql-*/**"
+                ],
+                "message": "Only src/store speaks to the database. Ask the store."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       // The domain knows nothing of SQL, HTTP, the command line or Bun. It imports plain data only: these modules of
       // effect, marked and its own files.
       "files": ["apps/cli/src/domain/**"],
