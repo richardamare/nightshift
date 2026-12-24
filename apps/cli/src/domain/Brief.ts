@@ -107,8 +107,13 @@ const linesUnder = (tokens: ReadonlyArray<Marked.Token>, section: Section): Opti
   })
 }
 
-/** A byte order mark would hide a heading on the first line, so the search skips one. */
-const blocks = (text: Text.Text): ReadonlyArray<Marked.Token> => Marked.lexer(text.replace(/^\uFEFF/, ""))
+/**
+ * The top-level blocks of the text. A byte order mark would hide a heading on the first line, so the search skips one.
+ * The parser calls itself for every level of nesting and throws when a text is nested too deeply for it. Such a text
+ * has no blocks, and so no sections.
+ */
+const blocks = (text: Text.Text): ReadonlyArray<Marked.Token> =>
+  Result.try(() => Marked.lexer(text.replace(/^\uFEFF/, ""))).pipe(Result.getOrElse(() => []))
 
 const problemWith = (
   tokens: ReadonlyArray<Marked.Token>,

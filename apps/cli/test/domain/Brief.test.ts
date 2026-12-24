@@ -183,6 +183,13 @@ describe("the sections of a brief", () => {
     assert.deepStrictEqual(problems(withGoal("# Goal", `## ${name}`, "Text.")), goalEmpty)
   })
 
+  it("finds no section in a text nested too deeply for the parser, and does not throw", () => {
+    const brief = lines(complete, "", `${"> ".repeat(20_000)}deep`)
+
+    assert.deepStrictEqual(problems(brief), bothMissing)
+    assert.deepStrictEqual(goal(brief), Option.none())
+  })
+
   it("is content with one of two sections of a name having text", () => {
     const brief = withGoal("# Goal", "# Goal", "Export invoices.")
 
