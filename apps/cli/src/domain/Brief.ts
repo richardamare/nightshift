@@ -1,0 +1,115 @@
+/**
+ * A brief is the text that asks for a run. It is accepted when each required section has text. A section starts at a
+ * top-level heading that carries its name and runs to the next heading of the same or a higher level, or to the next
+ * named section. The sections are only looked for here: the text that is kept is the text the person wrote.
+ */
+import * as Array from "effect/Array"
+import * as Brand from "effect/Brand"
+import * as Option from "effect/Option"
+import * as Result from "effect/Result"
+import * as Schema from "effect/Schema"
+import * as Marked from "marked"
+import * as Text from "./Text.ts"
+
+const requiredSections = ["Goal", "Done when"] as const
+
+/** Every section a brief can name. */
+const sections = [...requiredSections, "Owner said", "Read first", "Limits", "Report"] as const
+
+type Section = (typeof sections)[number]
+
+type RequiredSection = (typeof requiredSections)[number]
+
+/** A brief that was accepted. `accept` makes one, and so does reading one that was stored. */
+export const Brief = Text.Text.pipe(Schema.brand("Brief"))
+
+export type Brief = typeof Brief.Type
+
+/** What keeps a required section from counting. */
+export const SectionProblem = Schema.TaggedUnion({
+  SectionMissing: { section: Schema.Literals(requiredSections) },
+  SectionEmpty: { section: Schema.Literals(requiredSections) }
+})
+
+export type SectionProblem = typeof SectionProblem.Type
+
+export class BriefIncomplete extends Schema.TaggedError<BriefIncomplete, { readonly brand: unique symbol }>()(
+  "BriefIncomplete",
+  {
+    problems: Schema.NonEmptyArray(SectionProblem)
+  }
+) {}
+
+const Heading = Schema.Struct({ type: Schema.Literal("heading"), depth: Schema.Int, text: Schema.String })
+
+const asHeading = Schema.decodeUnknownOption(Heading)
+
+/** Headings and section names are compared in this form. */
+const comparable = (name: string): string => name.trim().toLowerCase()
+
+const sectionNames = sections.map(comparable)
+
+/** An HTML comment, or a code span, which is matched so that a comment written inside one stays. */
+const commentOrCodeSpan = /(`+)[\s\S]*?\1|<!--(?:-?>|[\s\S]*?-->)/g
+
+/** A comment that is never closed hides the rest of its HTML block. */
+const unclosedComment = /<!--[\s\S]*$/
+
+/** The lines of a block that say something. Blank lines, sub-headings and HTML comments say nothing. */
+const textLines = (token: Marked.Token): ReadonlyArray<string> => {
+  if (token.type === "space" || token.type === "heading") return []
+  const uncommented =
+    token.type === "code"
+      ? token.raw
+      : token.raw.replace(commentOrCodeSpan, (match) => (match.startsWith("<!--") ? "" : match))
+  const visible = token.type === "html" ? uncommented.replace(unclosedComment, "") : uncommented
+  return visible
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
+}
+
+const endsSection = (token: Marked.Token, depth: number): boolean =>
+  Option.exists(asHeading(token), (next) => next.depth <= depth || sectionNames.includes(comparable(next.text)))
+
+/** The lines with text in every section of this name, or none when the brief has no such heading. */
+const linesUnder = (tokens: ReadonlyArray<Marked.Token>, section: Section): Option.Option<ReadonlyArray<string>> => {
+  const bodies = tokens.flatMap((token, index) =>
+    Option.toArray(asHeading(token))
+      .filter((heading) => comparable(heading.text) === comparable(section))
+      .map(({ depth }) => Array.takeWhile(tokens.slice(index + 1), (next) => !endsSection(next, depth)))
+  )
+  return Array.match(bodies, {
+    onEmpty: () => Option.none(),
+    onNonEmpty: (found) => Option.some(found.flat().flatMap(textLines))
+  })
+}
+
+/** A byte order mark would hide a heading on the first line, so the search skips one. */
+const blocks = (text: Text.Text): ReadonlyArray<Marked.Token> => Marked.lexer(text.replace(/^\uFEFF/, ""))
+
+const problemWith = (tokens: ReadonlyArray<Marked.Token>, section: RequiredSection): Option.Option<SectionProblem> =>
+  Option.match(linesUnder(tokens, section), {
+    onNone: () => Option.some(SectionProblem.cases.SectionMissing.make({ section })),
+    onSome: (lines) =>
+      lines.length === 0 ? Option.some(SectionProblem.cases.SectionEmpty.make({ section })) : Option.none()
+  })
+
+const accepted = Brand.nominal<Brief>()
+
+/** The text as a brief when every required section has text, or else what is wrong with each one that has none. */
+export const accept = (text: Text.Text): Result.Result<Brief, BriefIncomplete> => {
+  const tokens = blocks(text)
+  const problems = requiredSections.flatMap((section) => Option.toArray(problemWith(tokens, section)))
+  return Array.match(problems, {
+    onEmpty: () => Result.succeed(accepted(text)),
+    onNonEmpty: (found) => Result.fail(new BriefIncomplete({ problems: found }))
+  })
+}
+
+/** The first line with text under `Goal`. A stored brief is not checked again when it is read, so it may have none. */
+export const goal = (brief: Brief): Option.Option<Text.Text> =>
+  linesUnder(blocks(brief), "Goal").pipe(
+    Option.flatMap(Array.head),
+    Option.map((line) => Text.Text.make(line))
+  )
