@@ -40,7 +40,7 @@ const failingAt = <A, E, R>(path: string, work: Effect.Effect<A, E, R>) =>
   })
 
 layer(BunServices.layer)("the database file", (it) => {
-  it.effect("says which data folder cannot be made, and only in its sentence", () =>
+  it.effect("says that the data folder cannot be made, without its path", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem
       const path = yield* Path.Path
@@ -50,12 +50,11 @@ layer(BunServices.layer)("the database file", (it) => {
 
       const { error, named, strings } = yield* failingAt(folder, Database.fileIn(folder))
 
-      assert.deepStrictEqual(error, new Database.FolderNotMade({ folder }))
+      assert.deepStrictEqual(error, new Database.FolderNotMade())
       assert.strictEqual(
-        error.sentence,
-        `The data folder ${folder} cannot be made, so check NIGHTSHIFT_HOME and the permissions above it.`
+        error.message,
+        "The data folder cannot be made, so check NIGHTSHIFT_HOME and the permissions above it."
       )
-      assert.strictEqual(error.message, "")
       assert.isTrue(strings.includes("Database.fileIn"))
       assert.isTrue(strings.includes("DataFolderNotMade"))
       assert.deepStrictEqual(named, [])
@@ -96,9 +95,11 @@ layer(BunServices.layer)("the database file", (it) => {
 
       const { error, named, strings } = yield* failingAt(file, open(file))
 
-      assert.deepStrictEqual(error, new Database.NotOpened({ file, reason: "file is not a database" }))
-      assert.strictEqual(error.sentence, `The database ${file} cannot be opened: file is not a database.`)
-      assert.strictEqual(error.message, "")
+      assert.deepStrictEqual(error, new Database.NotOpened({ reason: "file is not a database" }))
+      assert.strictEqual(
+        error.message,
+        "The database nightshift.db in the data folder cannot be opened: file is not a database."
+      )
       assert.isTrue(strings.includes("DatabaseNotOpened"))
       assert.deepStrictEqual(named, [])
     })

@@ -20,8 +20,7 @@ describe("the text of a message", () => {
   it("is refused with a sentence", () => {
     const refused = new Message.Blank()
 
-    assert.strictEqual(refused.sentence, "The message is empty. Write its text and send it again.")
-    assert.strictEqual(refused.message, "")
+    assert.strictEqual(refused.message, "The message is empty. Write its text and send it again.")
   })
 
   it("is not any text", () => {

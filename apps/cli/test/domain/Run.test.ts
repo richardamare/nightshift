@@ -121,8 +121,7 @@ describe("a run id", () => {
   it("says which id has no run", () => {
     const refused = new Run.NotFound({ id: "abc" })
 
-    assert.strictEqual(refused.sentence, "There is no run abc.")
-    assert.strictEqual(refused.message, "")
+    assert.strictEqual(refused.message, "There is no run abc.")
   })
 
   it.each([0, -1, 1.5, Number.NaN])("is never %d", (value) => {

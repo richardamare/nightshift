@@ -1,6 +1,7 @@
 /** A message is text a person adds to a run, together with the time it was saved. It is never blank. */
 import * as Result from "effect/Result"
 import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
 
 export const Text = Schema.Text.check(
   Schema.makeFilter((text) => text.trim() !== "", { expected: "text with more than white space" })
@@ -13,7 +14,7 @@ export const Message = Schema.TaggedStruct("Message", { text: Text, savedAt: Sch
 export type Message = typeof Message.Type
 
 export class Blank extends Schema.TaggedError<Blank, { readonly brand: unique symbol }>()("MessageBlank", {}) {
-  get sentence(): string {
+  override get message(): Sentence.Sentence {
     return "The message is empty. Write its text and send it again."
   }
 }

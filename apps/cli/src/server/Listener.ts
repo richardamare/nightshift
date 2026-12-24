@@ -4,11 +4,12 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Predicate from "effect/Predicate"
 import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
 
 export class PortInUse extends Schema.TaggedError<PortInUse, { readonly brand: unique symbol }>()("PortInUse", {
   port: Schema.Int
 }) {
-  get sentence(): string {
+  override get message(): Sentence.Sentence {
     return `Port ${this.port} is in use, so stop what listens on it or set NIGHTSHIFT_PORT to another.`
   }
 }

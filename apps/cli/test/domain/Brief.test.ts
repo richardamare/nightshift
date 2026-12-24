@@ -63,13 +63,12 @@ describe("the sections of a brief", () => {
     const refused = Result.match(accept("# Goal"), { onSuccess: () => undefined, onFailure: (error) => error })
 
     assert.strictEqual(
-      refused?.sentence,
+      refused?.message,
       lines(
         'The "Goal" section is empty. Write its text on the lines under the heading.',
         'The brief has no "Done when" section. Put "# Done when" alone on its own line, with the text under it.'
       )
     )
-    assert.strictEqual(refused?.message, "")
   })
 
   it.each(["Done when", "Owner said", "Read first", "Limits", "Report"])("ends a section at %s", (name) => {

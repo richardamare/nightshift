@@ -8,6 +8,7 @@ import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Markdown from "@/lib/Markdown.ts"
 import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
 
 const requiredSections = ["Goal", "Done when"] as const
 
@@ -34,16 +35,15 @@ export class Incomplete extends Schema.TaggedError<Incomplete, { readonly brand:
   problems: Schema.NonEmptyArray(Problem)
 }) {
   /** One line for each problem, which says what to write. */
-  get sentence(): string {
-    return this.problems
-      .map(({ _tag, section }) =>
-        _tag === "SectionMissing"
-          ? `The brief has no "${section}" section. Put "# ${section}" alone on its own line, with the text under it.`
-          : `The "${section}" section is empty. Write its text on the lines under the heading.`
-      )
-      .join("\n")
+  override get message(): Sentence.Sentence {
+    return this.problems.map(sentenceOf).reduce((lines, line): Sentence.Sentence => `${lines}\n${line}`)
   }
 }
+
+const sentenceOf = ({ _tag, section }: Problem): Sentence.Sentence =>
+  _tag === "SectionMissing"
+    ? `The brief has no "${section}" section. Put "# ${section}" alone on its own line, with the text under it.`
+    : `The "${section}" section is empty. Write its text on the lines under the heading.`
 
 const accepted = Brand.nominal<Brief>()
 

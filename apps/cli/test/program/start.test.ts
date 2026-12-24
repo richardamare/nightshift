@@ -16,6 +16,8 @@ const cannotStart = (env: Record<string, string | undefined>, sentence: string) 
     assert.deepStrictEqual({ exitCode, stdout, stderr }, { exitCode: 1, stdout: "", stderr: `${sentence}\n` })
   })
 
+const notOpened = (reason: string) => `The database nightshift.db in the data folder cannot be opened: ${reason}.`
+
 /** A data folder of the test's own whose database file is full of rubbish, and what `serve` says about it. */
 const rubbish = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem
@@ -23,7 +25,7 @@ const rubbish = Effect.gen(function* () {
   const home = yield* Nightshift.newFolder
   const file = path.join(home, "nightshift.db")
   yield* fileSystem.writeFileString(file, "rubbish\n".repeat(200))
-  return { home, sentence: `The database ${file} cannot be opened: file is not a database.` }
+  return { home, sentence: notOpened("file is not a database") }
 })
 
 /** Whether a connection to the port on this address is taken within a second. */
@@ -188,7 +190,7 @@ layer(BunServices.layer)("starting the server", (it) => {
 
       yield* cannotStart(
         { ...env, NIGHTSHIFT_HOME: home },
-        `The data folder ${home} cannot be made, so check NIGHTSHIFT_HOME and the permissions above it.`
+        "The data folder cannot be made, so check NIGHTSHIFT_HOME and the permissions above it."
       )
     })
   )
@@ -196,16 +198,12 @@ layer(BunServices.layer)("starting the server", (it) => {
   it.effect("says that the database cannot be opened in a folder it may not write", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
       const { env } = yield* Nightshift.settings
       const home = yield* Nightshift.newFolder
       // The folder gets its permissions back before the test removes it.
       yield* Effect.acquireRelease(fileSystem.chmod(home, 0o500), () => Effect.orDie(fileSystem.chmod(home, 0o700)))
 
-      yield* cannotStart(
-        { ...env, NIGHTSHIFT_HOME: home },
-        `The database ${path.join(home, "nightshift.db")} cannot be opened: unable to open database file.`
-      )
+      yield* cannotStart({ ...env, NIGHTSHIFT_HOME: home }, notOpened("unable to open database file"))
     })
   )
 

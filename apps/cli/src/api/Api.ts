@@ -11,6 +11,7 @@ import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Run from "@/domain/Run.ts"
 import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
 
 /** The server could not read or write its database. Why is in the server's own log and not in the answer. */
 export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly brand: unique symbol }>()(
@@ -18,7 +19,7 @@ export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly bran
   {},
   { httpApiStatus: 500 }
 ) {
-  get sentence(): string {
+  override get message(): Sentence.Sentence {
     return "The server could not read or write its database. Its log says why."
   }
 }

@@ -5,6 +5,7 @@ import * as Result from "effect/Result"
 import * as Brief from "@/domain/Brief.ts"
 import * as Message from "@/domain/Message.ts"
 import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
 
 /** The number of a run, counted from 1. */
 export const Id = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)).pipe(Schema.brand("RunId"))
@@ -15,7 +16,7 @@ export type Id = typeof Id.Type
 export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()("RunNotFound", {
   id: Schema.String
 }) {
-  get sentence(): string {
+  override get message(): Sentence.Sentence {
     return `There is no run ${this.id}.`
   }
 }

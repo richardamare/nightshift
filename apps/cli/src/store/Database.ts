@@ -14,22 +14,25 @@ import * as Path from "effect/Path"
 import * as Predicate from "effect/Predicate"
 import * as SqlError from "effect/sql/SqlError"
 import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
 
 export class FolderNotMade extends Schema.TaggedError<FolderNotMade, { readonly brand: unique symbol }>()(
   "DataFolderNotMade",
-  { folder: Schema.String }
+  {}
 ) {
-  get sentence(): string {
-    return `The data folder ${this.folder} cannot be made, so check NIGHTSHIFT_HOME and the permissions above it.`
+  override get message(): Sentence.Sentence {
+    return "The data folder cannot be made, so check NIGHTSHIFT_HOME and the permissions above it."
   }
 }
 
+/** The database file, which stands in the data folder. */
+const fileName = "nightshift.db"
+
 export class NotOpened extends Schema.TaggedError<NotOpened, { readonly brand: unique symbol }>()("DatabaseNotOpened", {
-  file: Schema.String,
   reason: Schema.String
 }) {
-  get sentence(): string {
-    return `The database ${this.file} cannot be opened: ${this.reason}.`
+  override get message(): Sentence.Sentence {
+    return `The database ${fileName} in the data folder cannot be opened: ${this.reason}.`
   }
 }
 
@@ -73,8 +76,8 @@ export const fileIn = Effect.fn("Database.fileIn")(function* (folder: string) {
   // The platform's error names the folder in its message, so it must not be the error that ends the span.
   yield* fileSystem
     .makeDirectory(folder, { recursive: true, mode: 0o700 })
-    .pipe(Effect.mapError(() => new FolderNotMade({ folder })))
-  return path.join(folder, "nightshift.db")
+    .pipe(Effect.mapError(() => new FolderNotMade()))
+  return path.join(folder, fileName)
 })
 
 /** The database on a client that is open already, set up and with the migrations that its file lacks. */
@@ -97,6 +100,6 @@ export class Database extends Context.Service<Database, Effect.Success<typeof op
 export const layer = (file: string) =>
   Layer.effectContext(
     Layer.build(Layer.effect(Database, open).pipe(Layer.provide(SqliteClient.layer({ filename: file })))).pipe(
-      Effect.mapError((error) => new NotOpened({ file, reason: reasonOf(error) }))
+      Effect.mapError((error) => new NotOpened({ reason: reasonOf(error) }))
     )
   )

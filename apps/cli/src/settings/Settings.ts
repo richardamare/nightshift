@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Path from "effect/Path"
 import * as Schema from "@/lib/Schema.ts"
+import type * as Sentence from "@/lib/Sentence.ts"
 
 /** The ports that can be set. */
 const ports = { minimum: 1024, maximum: 65535 } as const
@@ -13,7 +14,7 @@ export class SettingWrong extends Schema.TaggedError<SettingWrong, { readonly br
   "SettingWrong",
   { setting: Schema.Literals(["NIGHTSHIFT_PORT", "NIGHTSHIFT_HOME"]) }
 ) {
-  get sentence(): string {
+  override get message(): Sentence.Sentence {
     return this.setting === "NIGHTSHIFT_PORT"
       ? `NIGHTSHIFT_PORT must be a whole number from ${ports.minimum} to ${ports.maximum}.`
       : "Set NIGHTSHIFT_HOME to the data folder, because HOME is not set."
