@@ -24,7 +24,7 @@ export class NotUtf8 extends Schema.TaggedError<NotUtf8, { readonly brand: uniqu
   }
 }
 
-export class InputUnreadable extends Schema.TaggedError<InputUnreadable, { readonly brand: unique symbol }>()(
+class InputUnreadable extends Schema.TaggedError<InputUnreadable, { readonly brand: unique symbol }>()(
   "InputUnreadable",
   {}
 ) {
