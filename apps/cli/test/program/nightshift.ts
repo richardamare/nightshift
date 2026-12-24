@@ -1,0 +1,65 @@
+/** The real program for a test: a port and a folder of its own, and a server that is stopped with the test. */
+import * as Effect from "effect/Effect"
+import * as Fiber from "effect/Fiber"
+import * as FileSystem from "effect/FileSystem"
+import * as Path from "effect/Path"
+import * as ChildProcess from "effect/process/ChildProcess"
+import * as Stream from "effect/Stream"
+
+/** The path of the program. */
+export const main = Effect.gen(function* () {
+  const path = yield* Path.Path
+  return yield* path.fromFileUrl(new URL("../../src/main.ts", import.meta.url))
+})
+
+/** A port that nothing listened on when it was asked for. */
+export const freePort = Effect.sync(() => {
+  const listener = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() })
+  const port = Number(listener.port)
+  void listener.stop(true)
+  return port
+})
+
+/** A folder that goes with the test. */
+export const newFolder = Effect.gen(function* () {
+  const fileSystem = yield* FileSystem.FileSystem
+  return yield* fileSystem.realPath(yield* fileSystem.makeTempDirectoryScoped({ prefix: "nightshift-program-" }))
+})
+
+/** A port and a data folder of the test's own. The folder does not exist yet. */
+export const settings = Effect.gen(function* () {
+  const path = yield* Path.Path
+  const port = yield* freePort
+  const home = path.join(yield* newFolder, "data")
+  return { port, home, env: { NIGHTSHIFT_PORT: String(port), NIGHTSHIFT_HOME: home } }
+})
+
+/**
+ * Starts a server and waits for the two lines that say where it listens. `stop` sends it a signal, as Ctrl-C does with
+ * `SIGINT`, and gives how it ended and all it wrote to standard error. A server that was not stopped is killed when the
+ * test ends, whether the test passed or not.
+ */
+export const start = (options: {
+  readonly env: Record<string, string | undefined>
+  readonly folder?: string
+  readonly command?: ReadonlyArray<string>
+}) =>
+  Effect.gen(function* () {
+    const [program = yield* main, ...args] = options.command ?? []
+    const child = yield* ChildProcess.make(program, options.command === undefined ? ["serve"] : args, {
+      ...(options.folder === undefined ? {} : { cwd: options.folder }),
+      env: options.env,
+      extendEnv: true,
+      forceKillAfter: "3 seconds"
+    })
+    const errors = yield* child.stderr.pipe(Stream.decodeText, Stream.mkString, Effect.forkScoped)
+    const printed = yield* child.stdout.pipe(Stream.decodeText, Stream.splitLines, Stream.take(2), Stream.runCollect)
+    if (printed.length < 2) return yield* Effect.die(new Error(`did not start: ${yield* Fiber.join(errors)}`))
+    const stop = (signal: "SIGINT" | "SIGTERM" = "SIGTERM") =>
+      Effect.gen(function* () {
+        yield* child.kill({ killSignal: signal, forceKillAfter: "3 seconds" })
+        const exitCode = yield* child.exitCode
+        return { exitCode, stderr: yield* Fiber.join(errors) }
+      })
+    return { printed, stop }
+  })

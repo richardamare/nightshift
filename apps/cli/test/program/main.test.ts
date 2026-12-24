@@ -1,27 +1,30 @@
 import * as BunServices from "@effect/platform-bun/BunServices"
-import { assert, describe, it } from "@effect/vitest"
+import { assert, layer } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import * as Path from "effect/Path"
-import * as ChildProcess from "effect/process/ChildProcess"
-import * as Stream from "effect/Stream"
+import * as Repository from "../../../../lint/repository.ts"
+import * as Nightshift from "./nightshift.ts"
 
-describe("the nightshift program", () => {
-  it.effect("prints its help", () =>
+layer(BunServices.layer)("the nightshift program", (it) => {
+  it.effect("prints its help, alone or asked for it, and its version", () =>
     Effect.gen(function* () {
-      const path = yield* Path.Path
-      const main = yield* path.fromFileUrl(new URL("../../src/main.ts", import.meta.url))
-      const program = yield* ChildProcess.make(main, ["--help"])
-      const [output, exitCode] = yield* Effect.all(
-        [Stream.mkString(Stream.decodeText(program.stdout)), program.exitCode],
-        { concurrency: "unbounded" }
-      )
+      const folder = yield* Nightshift.newFolder
+      const main = yield* Nightshift.main
 
-      assert.strictEqual(exitCode, 0)
-      assert.include(output, "nightshift")
-    }).pipe(Effect.provide(BunServices.layer))
+      for (const args of [[], ["--help"]]) {
+        const help = yield* Repository.run(folder, [main, ...args])
+        assert.strictEqual(help.exitCode, 0, help.stderr)
+        assert.include(help.stdout, "nightshift <subcommand>")
+        assert.include(help.stdout, "serve")
+      }
+      const version = yield* Repository.run(folder, [main, "--version"])
+      assert.strictEqual(version.exitCode, 0, version.stderr)
+      assert.include(version.stdout, "0.0.0")
+    })
   )
 
-  it("is tested on Bun", () => {
-    assert.isDefined(process.versions.bun)
-  })
+  it.effect("is tested on Bun", () =>
+    Effect.sync(() => {
+      assert.isDefined(process.versions.bun)
+    })
+  )
 })

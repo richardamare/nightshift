@@ -1,4 +1,4 @@
-/** What the check of disable comments, the test of the rules and the test of the migrations share. */
+/** What the check of disable comments and the tests that start programs share. */
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
@@ -21,14 +21,15 @@ const withoutGitRepository = {
 
 /**
  * Runs a program in a folder and collects what it prints and how it ends. Git in that program finds the repository from
- * the folder.
+ * the folder. The program gets this process's environment with the given variables set over it, and without the ones
+ * that are given as `undefined`.
  */
-export const run = (folder: string, command: ReadonlyArray<string>) =>
+export const run = (folder: string, command: ReadonlyArray<string>, env: Record<string, string | undefined> = {}) =>
   Effect.gen(function* () {
     const [program = "", ...args] = command
     const child = yield* ChildProcess.make(program, args, {
       cwd: folder,
-      env: withoutGitRepository,
+      env: { ...withoutGitRepository, ...env },
       extendEnv: true
     })
     const [stdout, stderr, exitCode] = yield* Effect.all(
