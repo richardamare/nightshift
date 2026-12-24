@@ -9,7 +9,7 @@ import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import * as Marked from "marked"
-import * as Text from "./Text.ts"
+import * as Text from "@/domain/Text.ts"
 
 const requiredSections = ["Goal", "Done when"] as const
 

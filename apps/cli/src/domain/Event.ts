@@ -1,8 +1,8 @@
 /** What happened to a run. Everything known about a run is in its events. */
 import * as Schema from "effect/Schema"
-import * as Brief from "./Brief.ts"
-import * as Message from "./Message.ts"
-import * as RunId from "./RunId.ts"
+import * as Brief from "@/domain/Brief.ts"
+import * as Message from "@/domain/Message.ts"
+import * as RunId from "@/domain/RunId.ts"
 
 const happened = { runId: RunId.RunId, at: Schema.DateTimeUtcFromString }
 

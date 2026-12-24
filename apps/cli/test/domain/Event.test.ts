@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
-import * as Event from "../../src/domain/Event.ts"
+import * as Event from "@/domain/Event.ts"
 
 const read = Schema.decodeUnknownOption(Event.Event)
 

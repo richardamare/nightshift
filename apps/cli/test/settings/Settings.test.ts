@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
 import * as Path from "effect/Path"
-import * as Settings from "../../src/settings/Settings.ts"
+import * as Settings from "@/settings/Settings.ts"
 
 /** Reads a setting from an environment that holds these variables and no others. */
 const from = <A, E, R>(env: Record<string, string>, setting: Effect.Effect<A, E, R>) =>

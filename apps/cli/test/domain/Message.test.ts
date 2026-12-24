@@ -1,8 +1,8 @@
 import * as Vitest from "@effect/vitest"
 import { assert, describe, it } from "@effect/vitest"
 import * as Result from "effect/Result"
-import * as Message from "../../src/domain/Message.ts"
-import * as Text from "../../src/domain/Text.ts"
+import * as Message from "@/domain/Message.ts"
+import * as Text from "@/domain/Text.ts"
 
 const accept = (text: string) => Message.accept(Text.Text.make(text))
 

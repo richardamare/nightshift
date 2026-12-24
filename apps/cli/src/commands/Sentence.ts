@@ -1,7 +1,7 @@
 /** Every failure of a command as the one sentence a person reads. A new error does not compile until it has one. */
 import * as Match from "effect/Match"
-import type * as Server from "../server/Server.ts"
-import * as Settings from "../settings/Settings.ts"
+import type * as Server from "@/server/Server.ts"
+import * as Settings from "@/settings/Settings.ts"
 
 export type Failure = Settings.SettingWrong | Server.DataFolderNotMade | Server.DatabaseNotOpened | Server.PortInUse
 

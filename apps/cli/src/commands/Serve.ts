@@ -6,9 +6,9 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
 import * as Runtime from "effect/Runtime"
-import * as Server from "../server/Server.ts"
-import * as Settings from "../settings/Settings.ts"
-import * as Sentence from "./Sentence.ts"
+import * as Server from "@/server/Server.ts"
+import * as Settings from "@/settings/Settings.ts"
+import * as Sentence from "@/commands/Sentence.ts"
 
 /** Ends the program with exit code 1 after the sentence is printed, without a report of the error itself. */
 class Failed extends Data.TaggedError("Failed") {

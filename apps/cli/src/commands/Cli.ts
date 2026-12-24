@@ -1,6 +1,6 @@
 import * as Command from "effect/cli/Command"
 import * as Package from "../../package.json"
-import * as Serve from "./Serve.ts"
+import * as Serve from "@/commands/Serve.ts"
 
 const nightshift = Command.make("nightshift").pipe(
   Command.withDescription("Run long AI coding work."),

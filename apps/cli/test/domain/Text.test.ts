@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
-import * as Text from "../../src/domain/Text.ts"
+import * as Text from "@/domain/Text.ts"
 
 const read = Schema.decodeOption(Text.Text)
 

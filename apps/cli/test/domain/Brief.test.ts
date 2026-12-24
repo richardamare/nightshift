@@ -3,8 +3,8 @@ import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
-import * as Brief from "../../src/domain/Brief.ts"
-import * as Text from "../../src/domain/Text.ts"
+import * as Brief from "@/domain/Brief.ts"
+import * as Text from "@/domain/Text.ts"
 
 const lines = (...all: ReadonlyArray<string>): string => all.join("\n")
 

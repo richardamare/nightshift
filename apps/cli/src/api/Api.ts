@@ -8,11 +8,11 @@ import * as HttpApi from "effect/http-api/HttpApi"
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint"
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
-import * as Brief from "../domain/Brief.ts"
-import * as Message from "../domain/Message.ts"
-import * as Run from "../domain/Run.ts"
-import * as RunId from "../domain/RunId.ts"
-import * as Text from "../domain/Text.ts"
+import * as Brief from "@/domain/Brief.ts"
+import * as Message from "@/domain/Message.ts"
+import * as Run from "@/domain/Run.ts"
+import * as RunId from "@/domain/RunId.ts"
+import * as Text from "@/domain/Text.ts"
 
 /** The server could not read or write its database. Why is in the server's own log and not in the answer. */
 export class StoreFailed extends Schema.TaggedError<StoreFailed, { readonly brand: unique symbol }>()(

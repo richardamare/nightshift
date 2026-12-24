@@ -13,7 +13,7 @@
     "fmt:check": "oxfmt --check . .claude .github",
     "lint": "oxlint --type-aware --deny-warnings --report-unused-disable-directives --disable-nested-config . .claude && bun lint/directives.ts",
     "unused": "knip --treat-config-hints-as-errors",
-    "typecheck": "effect-tsgo tsc",
+    "typecheck": "effect-tsgo tsc && effect-tsgo tsc -p apps/cli",
     "test": "bun --bun vitest run",
     "setup:github": "bun scripts/setup-github.ts"
   },

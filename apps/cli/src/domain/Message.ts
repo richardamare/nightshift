@@ -1,7 +1,7 @@
 /** A message is text a person adds to a run, together with the time it was saved. It is never blank. */
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
-import * as Text from "./Text.ts"
+import * as Text from "@/domain/Text.ts"
 
 export const MessageText = Text.Text.check(
   Schema.makeFilter((text) => text.trim() !== "", { expected: "text with more than white space" })

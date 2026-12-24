@@ -5,7 +5,7 @@ import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 import * as Marked from "marked"
-import * as Sibling from "./sibling.accepted.ts"
+import * as Sibling from "@/domain/sibling.accepted.ts"
 
 export const used = [Array, Brand, Option, Result, Schema, Marked, Sibling]
 

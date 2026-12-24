@@ -5,7 +5,7 @@
  */
 import * as Drizzle from "drizzle-orm"
 import * as Sqlite from "drizzle-orm/sqlite-core"
-import type * as Event from "../domain/Event.ts"
+import type * as Event from "@/domain/Event.ts"
 
 const kinds = ["run_created", "message_added"] as const satisfies ReadonlyArray<Event.Event["kind"]>
 

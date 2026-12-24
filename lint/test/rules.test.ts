@@ -19,6 +19,7 @@ const configuration = [
   ".gitignore",
   ".oxlintrc.json",
   "apps/cli/package.json",
+  "apps/cli/tsconfig.json",
   "bunfig.toml",
   "commitlint.config.ts",
   "lint/directives.ts",
@@ -31,7 +32,7 @@ const configuration = [
 ]
 
 const decodeScripts = Schema.decodeUnknownEffect(
-  Schema.fromJsonString(Schema.Struct({ scripts: Schema.Struct({ lint: Schema.String }) }))
+  Schema.fromJsonString(Schema.Struct({ scripts: Schema.Struct({ lint: Schema.String, typecheck: Schema.String }) }))
 )
 
 const decodeOxlint = Schema.decodeUnknownEffect(
@@ -105,6 +106,9 @@ const readExamples = (folder: string) =>
     )
   })
 
+/** A script can be more than one command, and each runs with the script's own arguments. */
+const commandsOf = (script: string) => script.split(" && ").map((command) => command.split(" "))
+
 const distinct = (lines: ReadonlyArray<string>): ReadonlyArray<string> => [...new Set(lines)].toSorted()
 
 const runTools = Effect.gen(function* () {
@@ -114,18 +118,21 @@ const runTools = Effect.gen(function* () {
 
   const code = yield* makeTree(root, configuration, "code")
   const { scripts } = yield* decodeScripts(yield* fileSystem.readFileString(path.join(code, "package.json")))
-  // The lint script is oxlint and then the check of disable comments; each runs with the script's own arguments.
-  const [oxlintCommand = [], directivesCommand = []] = scripts.lint.split(" && ").map((command) => command.split(" "))
+  // The lint script is oxlint and then the check of disable comments.
+  const [oxlintCommand = [], directivesCommand = []] = commandsOf(scripts.lint)
   const oxlintJson = ["bun", "run", ...oxlintCommand, "--format", "json"]
 
   // The real tree is clean, so it is the accepted example of the unused check.
   const unused = yield* makeTree(root, yield* Repository.files(root), "unused")
 
-  const [oxlint, directives, typecheck, knip, warningOnly] = yield* Effect.all(
+  const [oxlint, directives, typechecks, knip, warningOnly] = yield* Effect.all(
     [
       Repository.run(code, oxlintJson),
       Repository.run(code, directivesCommand),
-      Repository.run(code, ["bun", "run", "typecheck", "--pretty", "false"]),
+      // The typecheck script checks one project after another. Each runs here, also after one that failed.
+      Effect.forEach(commandsOf(scripts.typecheck), (command) =>
+        Repository.run(code, ["bun", "run", ...command, "--pretty", "false"])
+      ),
       Repository.run(unused, ["bun", "run", "unused", "--reporter", "json"]),
       // The same command over one example that only has a warning.
       Repository.run(
@@ -144,9 +151,12 @@ const runTools = Effect.gen(function* () {
   const checked = [...directives.stderr.matchAll(/^(.+?):(\d+): /gm)].map(
     ([, file, line]) => `${file}:${line} directive`
   )
-  const typed = [...typecheck.stdout.matchAll(/^(.+?)\((\d+),\d+\): \w+ (TS\d+):/gm)].map(
-    ([, file, line, rule]) => `${file}:${line} ${rule}`
-  )
+  const typed = [
+    ...typechecks
+      .map(({ stdout }) => stdout)
+      .join("")
+      .matchAll(/^(.+?)\((\d+),\d+\): \w+ (TS\d+):/gm)
+  ].map(([, file, line, rule]) => `${file}:${line} ${rule}`)
   const unusedFound = (yield* decodeKnip(knip.stdout)).issues.flatMap((issue) =>
     (["files", "dependencies", "devDependencies", "exports", "types"] as const).flatMap((kind) =>
       issue[kind].map(({ name }) => `${kind} ${issue.file} ${name}`)
@@ -160,7 +170,7 @@ const runTools = Effect.gen(function* () {
     exitCodes: {
       oxlint: oxlint.exitCode,
       directives: directives.exitCode,
-      typecheck: typecheck.exitCode,
+      typecheck: typechecks.map(({ exitCode }) => exitCode),
       knip: knip.exitCode
     },
     warningOnly: {
@@ -208,7 +218,7 @@ layer(tools, { timeout: "50 seconds" })("the code rules", (it) => {
   it.effect("fail the run of every tool", () =>
     Effect.gen(function* () {
       const { exitCodes, warningOnly } = yield* Tools
-      assert.deepStrictEqual(exitCodes, { oxlint: 1, directives: 1, typecheck: 2, knip: 1 })
+      assert.deepStrictEqual(exitCodes, { oxlint: 1, directives: 1, typecheck: [2, 2], knip: 1 })
       assert.deepStrictEqual(warningOnly, { exitCode: 1, severities: ["warning"] })
     })
   )

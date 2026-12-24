@@ -3,7 +3,7 @@ import { assert, describe, it } from "@effect/vitest"
 import * as Option from "effect/Option"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
-import * as RunId from "../../src/domain/RunId.ts"
+import * as RunId from "@/domain/RunId.ts"
 
 const read = (typed: string): number | string =>
   Result.match(RunId.parse(typed), { onSuccess: (id): number | string => id, onFailure: ({ _tag }) => _tag })

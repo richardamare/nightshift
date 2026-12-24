@@ -138,7 +138,7 @@
                   "!effect/Schema",
                   "!marked",
                   "**/*/marked",
-                  "!./*.ts"
+                  "!@/domain/*"
                 ],
                 "message": "The domain imports only plain data. Add a module of effect to this list when it is that."
               }
