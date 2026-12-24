@@ -42,6 +42,9 @@ export const run = (folder: string, command: ReadonlyArray<string>) =>
     return { stdout, stderr, exitCode }
   }).pipe(Effect.scoped)
 
+/** Whether a file holds JavaScript or TypeScript. */
+export const isCode = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file)
+
 /**
  * The files of the repository in a folder that Git tracks or would track. The examples in lint/fixtures are left out,
  * because they break the rules on purpose.

@@ -68,8 +68,6 @@ const decodeKnip = Schema.decodeUnknownEffect(
   )
 )
 
-const isCode = (file: string): boolean => /\.[cm]?[jt]sx?$/.test(file)
-
 /** A temporary copy of parts of the repository with examples laid over it and the installed packages linked in. */
 const makeTree = (root: string, parts: ReadonlyArray<string>, examples: string) =>
   Effect.gen(function* () {
@@ -93,7 +91,7 @@ const readExamples = (folder: string) =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem
     const path = yield* Path.Path
-    const files = (yield* fileSystem.readDirectory(folder, { recursive: true })).filter(isCode)
+    const files = (yield* fileSystem.readDirectory(folder, { recursive: true })).filter(Repository.isCode)
     return yield* Effect.forEach(files, (file) =>
       Effect.gen(function* () {
         const lines = (yield* fileSystem.readFileString(path.join(folder, file))).split("\n")

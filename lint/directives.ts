@@ -75,7 +75,7 @@ class Refused extends Data.TaggedError("Refused") {
 
 const program = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem
-  const code = (yield* Repository.files(".")).filter((file) => /\.[cm]?[jt]sx?$/.test(file))
+  const code = (yield* Repository.files(".")).filter(Repository.isCode)
   const found = yield* Effect.forEach(code, (file) =>
     Effect.map(fileSystem.readFileString(file), (source) =>
       check(file, source).map(({ line, message }) => `${file}:${line}: ${message}`)
