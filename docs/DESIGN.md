@@ -30,7 +30,7 @@ The split puts each decision where it can be trusted. The server decides what ca
 | -------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
 | Run      | one goal in one project                        | draft → auditing → plan_gate → active ⇄ waiting → done, or cancelled    |
 | Brief    | the text that asks for a run, kept as written  | none                                                                    |
-| Section  | a part of a brief under a heading it names     | none                                                                    |
+| Section  | the text of a brief under one of six headings  | none                                                                    |
 | Message  | text a person adds to a run, never blank       | none                                                                    |
 | Event    | something that happened to a run               | none                                                                    |
 | Part     | a group of units that becomes one pull request | pending → building → reviewing → proving → pr_open → merged, or dropped |
