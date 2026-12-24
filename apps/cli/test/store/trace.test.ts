@@ -22,25 +22,24 @@ const stringsIn = (value: unknown, seen = new Set<object>()): ReadonlyArray<stri
   if (typeof value !== "object" || value === null) return [String(value)]
   if (seen.has(value)) return []
   seen.add(value)
-  const held =
-    value instanceof Map || value instanceof Set
-      ? [...value]
-      : [
-          ...Object.getOwnPropertyNames(value).map((name) => Reflect.get(value, name)),
-          // A message can be a getter of the class, which the object does not list.
-          ...(value instanceof Error ? [value.message, value.stack] : [])
-        ]
+  const held = [
+    ...Object.getOwnPropertyNames(value).map((name): unknown => Reflect.get(value, name)),
+    // A message can be a getter of the class, which the object does not list.
+    ...(value instanceof Error ? [value.message, value.stack] : [])
+  ]
   return held.flatMap((inside) => stringsIn(inside, seen))
 }
 
 /** What an exporter could take from a span. The value of an effect that succeeded is not part of it. */
 const exported = (span: Tracer.NativeSpan) => {
-  const exit = span.status._tag === "Ended" ? span.status.exit : Exit.void
+  const exit = "exit" in span.status ? span.status.exit : Exit.void
   const failure = Exit.isFailure(exit)
     ? [exit.cause, Cause.prettyErrors(exit.cause, { includeCauseInStack: true })]
     : []
-  return [span.name, span.attributes, span.events, failure]
+  return [span.name, [...span.attributes], span.events, failure]
 }
+
+const bytes = (value: string) => new TextEncoder().encode(value).length
 
 layer(BunServices.layer)("the traces of the store", (it) => {
   it.effect("name each operation and hold no word of a text", () =>
@@ -89,7 +88,6 @@ layer(BunServices.layer)("the traces of the store", (it) => {
 
       const attributesOf = (name: string) =>
         spans.filter((span) => span.name === name).map((span) => Object.fromEntries(span.attributes))
-      const bytes = (value: string) => new TextEncoder().encode(value).length
 
       assert.deepStrictEqual(attributesOf("Store.create")[0], { byteSize: bytes(brief), runId: 1 })
       assert.deepStrictEqual(attributesOf("Store.addMessage")[0], { runId: 1, byteSize: bytes(text) })
