@@ -1,4 +1,4 @@
-/** What the check of disable comments and the test of the rules both do with the repository. */
+/** What the check of disable comments, the test of the rules and the test of the migrations share. */
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
