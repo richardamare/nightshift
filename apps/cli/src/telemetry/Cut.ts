@@ -1,7 +1,7 @@
 /**
- * What leaves the program about its work. A span that is sent holds the names it was given in the code, the attributes
- * below and, of a failure, its type alone: no message, stack or value, and no link. So nothing that a failure or a
- * request holds is sent with it.
+ * What leaves the program about its work. A span that is sent holds its names as they were given, the attributes below
+ * and, of a failure, its type alone: no message, stack or value, and no link. A name is not cut, so the names of spans
+ * and log messages have to be fixed words.
  */
 import * as Array from "effect/Array"
 import * as Cause from "effect/Cause"

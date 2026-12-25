@@ -243,6 +243,8 @@ layer(BunServices.layer)("what the program sends", (it) => {
         }
         assert.strictEqual(hanging.requests().length, 1)
         assert.strictEqual(refusing.requests().length, 1)
+        const unwatched = { ...env, NIGHTSHIFT_DEVTOOLS_PORT: String(nobody) }
+        assert.deepStrictEqual(yield* Nightshift.run(unwatched, ["run", "list"]), Nightshift.printed("No runs yet.\n"))
       }),
     Nightshift.manyPrograms
   )
