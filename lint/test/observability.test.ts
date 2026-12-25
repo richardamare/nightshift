@@ -22,10 +22,12 @@ const Datasources = Schema.Struct({ datasources: Schema.Array(Schema.Struct({ ui
 
 const Jaeger = Schema.Struct({ connectors: Schema.Struct({ span_metrics: Schema.Unknown }) })
 
+const Source = Schema.Struct({ uid: Schema.String })
 const Query = Schema.Struct({ query: Schema.String })
+const Target = Schema.Struct({ datasource: Source, expr: Schema.String })
 const Dashboard = Schema.Struct({
-  templating: Schema.Struct({ list: Schema.Array(Schema.Struct({ query: Query })) }),
-  panels: Schema.Array(Schema.Struct({ targets: Schema.Array(Schema.Struct({ expr: Schema.String })) }))
+  templating: Schema.Struct({ list: Schema.Array(Schema.Struct({ datasource: Source, query: Query })) }),
+  panels: Schema.Array(Schema.Struct({ datasource: Source, targets: Schema.Array(Target) }))
 })
 
 const yaml = async <A>(schema: Schema.Decoder<A>, file: string): Promise<A> =>
@@ -34,8 +36,9 @@ const yaml = async <A>(schema: Schema.Decoder<A>, file: string): Promise<A> =>
 const compose = await yaml(Compose, "compose.yaml")
 const datasources = await yaml(Datasources, "grafana/datasources.yaml")
 const jaeger = await yaml(Jaeger, "jaeger.yaml")
-const dashboardText = await Bun.file(`${folder}/grafana/nightshift.json`).text()
-const dashboard = Schema.decodeSync(Schema.fromJsonString(Dashboard))(dashboardText)
+const dashboard = Schema.decodeSync(Schema.fromJsonString(Dashboard))(
+  await Bun.file(`${folder}/grafana/nightshift.json`).text()
+)
 
 type Services = (typeof Compose.Type)["services"]
 
@@ -53,11 +56,9 @@ const basicSignIn = (services: Services) =>
   services["grafana"]?.environment?.["GF_AUTH_BASIC_ENABLED"] === "false" ? [] : ["basic sign-in is on"]
 
 /** The uids of data sources that a dashboard names and no data source has. */
-const unknownUids = (text: string) => {
+const unknownUids = (sources: ReadonlyArray<typeof Source.Type>) => {
   const known = new Set(datasources.datasources.map((datasource) => datasource.uid))
-  return [...text.matchAll(/"type":\s*"(?:prometheus|jaeger)",\s*"uid":\s*"([^"]*)"/g)]
-    .map((match) => match[1] ?? "")
-    .filter((uid) => !known.has(uid))
+  return sources.map((source) => source.uid).filter((uid) => !known.has(uid))
 }
 
 // Points are further apart the longer the shown time is, so a fixed time to look back would miss what ran between two.
@@ -67,6 +68,10 @@ const fixedWindows = (texts: ReadonlyArray<string>) => texts.filter((text) => /\
 const ids = (texts: ReadonlyArray<string>) => texts.filter((text) => /(trace|span|run|message)[._]?id/i.test(text))
 
 const connector = JSON.stringify(jaeger.connectors.span_metrics)
+const sources = [
+  ...dashboard.templating.list.map((variable) => variable.datasource),
+  ...dashboard.panels.flatMap((panel) => [panel.datasource, ...panel.targets.map((target) => target.datasource)])
+]
 const queries = [
   ...dashboard.templating.list.map((variable) => variable.query.query),
   ...dashboard.panels.flatMap((panel) => panel.targets.map((target) => target.expr))
@@ -92,9 +97,9 @@ describe("observability", () => {
   })
 
   it("names data sources that exist", () => {
-    assert.include(dashboardText, `"uid": "prometheus"`)
-    assert.deepStrictEqual(unknownUids(dashboardText), [])
-    assert.deepStrictEqual(unknownUids(`{ "type": "prometheus", "uid": "other" }`), ["other"])
+    assert.isNotEmpty(sources)
+    assert.deepStrictEqual(unknownUids(sources), [])
+    assert.deepStrictEqual(unknownUids([...sources, { uid: "other" }]), ["other"])
   })
 
   it("looks back as far as its points are apart", () => {
