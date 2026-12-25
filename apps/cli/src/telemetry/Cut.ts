@@ -7,7 +7,7 @@ import * as Array from "effect/Array"
 import * as Cause from "effect/Cause"
 import type * as Context from "effect/Context"
 import * as Exit from "effect/Exit"
-import type * as Option from "effect/Option"
+import * as Option from "effect/Option"
 import * as Predicate from "effect/Predicate"
 import * as Tracer from "effect/Tracer"
 
@@ -33,11 +33,15 @@ const kept: ReadonlySet<string> = new Set([
   "effect.logLevel"
 ])
 
+const stringAt = (value: unknown, key: string): Option.Option<string> =>
+  Predicate.hasProperty(value, key) ? Option.liftPredicate(value[key], Predicate.isString) : Option.none()
+
 /** The tag of an error, or its name, or `Unknown` for what has neither as a string. */
-const typeOf = (error: unknown): string => {
-  if (Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag)) return error._tag
-  return Predicate.hasProperty(error, "name") && Predicate.isString(error.name) ? error.name : "Unknown"
-}
+const typeOf = (error: unknown): string =>
+  stringAt(error, "_tag").pipe(
+    Option.orElse(() => stringAt(error, "name")),
+    Option.getOrElse(() => "Unknown")
+  )
 
 /** An error that says the type of another and nothing else of it. */
 const typeAlone = (error: unknown): Error => {

@@ -20,7 +20,7 @@ const cut = <A, E>(work: Effect.Effect<A, E>) =>
       Effect.exit
     )
     const [span, ...others] = spans
-    if (span === undefined || others.length > 0 || span.status._tag !== "Ended") {
+    if (span === undefined || others.length > 0 || !("exit" in span.status)) {
       return yield* Effect.die("one ended span was expected")
     }
     return { span, exit: span.status.exit }
@@ -33,7 +33,13 @@ const errors = (exit: Exit.Exit<unknown, unknown>) =>
         if (Cause.isInterruptReason(reason)) return "interrupted"
         const error = Cause.isFailReason(reason) ? reason.error : reason.defect
         if (!(error instanceof Error)) return "not an error"
-        return [reason._tag, error.name, error.message, error.stack, reason.annotations.size]
+        return [
+          Cause.isFailReason(reason) ? "Fail" : "Die",
+          error.name,
+          error.message,
+          error.stack,
+          reason.annotations.size
+        ]
       })
     : []
 
