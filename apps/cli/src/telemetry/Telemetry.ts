@@ -27,11 +27,13 @@ const resource = OtlpResource.make({ serviceName: "nightshift", serviceVersion: 
 
 const scope = { name: "nightshift", version: Package.version }
 
-// A send is tried once. Effect tries again after a request that fails and after some statuses. Both are defects of this
-// client, which Effect does not try again.
+// A send is tried once, for 5 s. Effect tries again after a request that fails and after some statuses. Both are defects
+// of this client, as an answer that does not come is, and after a defect Effect sends nothing for a minute. Without a
+// limit, one send that is never answered would hold up all that follow.
 const asDefect = (
   request: Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError>
-): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> => Effect.orDie(request)
+): Effect.Effect<HttpClientResponse.HttpClientResponse, HttpClientError.HttpClientError> =>
+  Effect.orDie(Effect.timeout(request, "5 seconds"))
 
 const once = Layer.effect(
   HttpClient.HttpClient,
