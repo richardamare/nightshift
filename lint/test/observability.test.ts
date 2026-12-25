@@ -35,7 +35,7 @@ const compose = await yaml(Compose, "compose.yaml")
 const datasources = await yaml(Datasources, "grafana/datasources.yaml")
 const jaeger = await yaml(Jaeger, "jaeger.yaml")
 const dashboardText = await Bun.file(`${folder}/grafana/nightshift.json`).text()
-const dashboard = Schema.decodeUnknownSync(Schema.fromJsonString(Dashboard))(dashboardText)
+const dashboard = Schema.decodeSync(Schema.fromJsonString(Dashboard))(dashboardText)
 
 type Services = (typeof Compose.Type)["services"]
 
