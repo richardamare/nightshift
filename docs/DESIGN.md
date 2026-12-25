@@ -35,22 +35,23 @@ The split puts each decision where it can be trusted. The server decides what ca
 
 ## Words and states
 
-| Thing    | What it is                                     | States                                                                  |
-| -------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
-| Run      | one goal in one project                        | draft → auditing → plan_gate → active ⇄ waiting → done, or cancelled    |
-| Brief    | the text that asks for a run, kept as written  | none                                                                    |
-| Section  | the text of a brief under one of six headings  | none                                                                    |
-| Message  | text a person adds to a run, never blank       | none                                                                    |
-| Event    | something that happened to a run               | none                                                                    |
-| Part     | a group of units that becomes one pull request | pending → building → reviewing → proving → pr_open → merged, or dropped |
-| Unit     | one small change with its own spec             | draft → ready → running ⇄ blocked → integrated, or dropped              |
-| Step     | one stage of a unit or part                    | pending → running → passed, failed, or skipped                          |
-| Attempt  | one agent working on one step                  | live → result, question, failed, lost, or cancelled                     |
-| Gate     | a decision only a person can make              | open → approved or returned                                             |
-| Question | something an agent could not decide            | open → answered or withdrawn                                            |
-| Session  | an agent's program at work, in one place       | none                                                                    |
-| Span     | one step of a trace, with its name and times   | none                                                                    |
-| Trace    | the spans of one operation from start to end   | none                                                                    |
+| Thing     | What it is                                                    | States                                                                  |
+| --------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Run       | one goal in one project                                       | draft → auditing → plan_gate → active ⇄ waiting → done, or cancelled    |
+| Brief     | the text that asks for a run, kept as written                 | none                                                                    |
+| Section   | the text of a brief under one of six headings                 | none                                                                    |
+| Message   | text a person adds to a run, never blank                      | none                                                                    |
+| Event     | something that happened to a run                              | none                                                                    |
+| Part      | a group of units that becomes one pull request                | pending → building → reviewing → proving → pr_open → merged, or dropped |
+| Unit      | one small change with its own spec                            | draft → ready → running ⇄ blocked → integrated, or dropped              |
+| Step      | one stage of a unit or part                                   | pending → running → passed, failed, or skipped                          |
+| Attempt   | one agent working on one step                                 | live → result, question, failed, lost, or cancelled                     |
+| Gate      | a decision only a person can make                             | open → approved or returned                                             |
+| Question  | something an agent could not decide                           | open → answered or withdrawn                                            |
+| Session   | an agent's program at work, in one place                      | none                                                                    |
+| Span      | one step of a trace, with its name and times                  | none                                                                    |
+| Trace     | the spans of one operation from start to end                  | none                                                                    |
+| Collector | what takes the traces on a port of this computer, Jaeger here | none                                                                    |
 
 A brief is Markdown. Its sections are `Goal` and `Done when`, which are required, and `Owner said`, `Read first`, `Limits` and `Report`. A brief is accepted when each required section has text. A message is kept with the time it was saved. There are two events, `RunCreated` with the brief and the first line of its goal, and `MessageAdded` with the text of a message, and a run is what its events add up to.
 
@@ -107,7 +108,7 @@ Nothing is sent without a setting, and then nothing that sends is built.
 
 A setting is a port and not an address, so no value of it sends to another computer. The export connects directly, as the commands do.
 
-- Spans that ended are sent each second. A send is tried once, and the end of a program waits 300 ms for it at most.
+- Spans that ended are sent each second. A send is tried once and waits 5 s for its answer, and the end of a program waits 300 ms for it at most.
 - A send that fails says nothing. The program then drops its spans for a minute, so a server that was running before the collector can be silent for that long. Each command is a new program.
 - A span is sent when it ends. `kill -9` loses what was not sent yet.
 - DevTools is for development. When nothing answers on its port, each start waits up to a second, and a long-running server keeps in memory what it could not send.
