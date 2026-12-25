@@ -2,7 +2,7 @@
 
 Nightshift is a server that runs long AI coding work from a plan to a merged pull request. You agree on the plan and answer the questions that need a person. The server keeps the work moving between those moments, across several projects and computers, and nothing is lost when an agent, a laptop, or the server itself stops.
 
-**Status: early.** What runs today is a first small step: a server on your own computer that keeps briefs and messages, and the commands that send them to it and read them back. No agents run yet. Everything else described here is design only.
+**Status: early.** What runs today is a first small step: a server on your own computer that keeps briefs and messages, the commands that send them to it and read them back, and [traces and a dashboard](#see-what-happened) of what they did. No agents run yet. Everything else described here is design only.
 
 ## Try it
 
@@ -84,12 +84,78 @@ There is no sign-in yet. [Security](docs/SECURITY.md#the-server-that-exists) say
 
 ### Settings
 
-Both settings come from the environment. The server reads both, and a command that talks to it reads the port.
+Each setting comes from the environment. The server reads all four. A command reads them too, `NIGHTSHIFT_HOME` only to write [`failures.log`](docs/DESIGN.md#when-something-goes-wrong).
 
-| Variable          | Default         | What it sets                                           |
-| ----------------- | --------------- | ------------------------------------------------------ |
-| `NIGHTSHIFT_PORT` | `4747`          | the port on `127.0.0.1`, from 1024 to 65535            |
-| `NIGHTSHIFT_HOME` | `~/.nightshift` | the data folder. The database in it is `nightshift.db` |
+| Variable                   | Default         | What it sets                                                                   |
+| -------------------------- | --------------- | ------------------------------------------------------------------------------ |
+| `NIGHTSHIFT_PORT`          | `4747`          | the port on `127.0.0.1`, from 1024 to 65535                                    |
+| `NIGHTSHIFT_HOME`          | `~/.nightshift` | the data folder. The database in it is `nightshift.db`                         |
+| `NIGHTSHIFT_TRACES_PORT`   | none            | send traces to the collector on this port of `127.0.0.1`, from 1024 to 65535   |
+| `NIGHTSHIFT_DEVTOOLS_PORT` | none            | send traces to Effect DevTools on this port of `127.0.0.1`, from 1024 to 65535 |
+
+## See what happened
+
+Each command and each request to the server can be a trace: the steps it took, how long each took, and which failed. [Jaeger](https://www.jaegertracing.io) keeps the traces, and [Grafana](https://grafana.com) draws how often each operation ran, how often it failed and how long it took. This takes about five minutes. Besides Bun you need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose v2, running. Run `bun install` once, then run the commands in the root of the repository, in one terminal.
+
+Start Jaeger, Prometheus and Grafana. The first start downloads their images, which can take longer than the rest.
+
+```sh
+bun run traces:start
+```
+
+It ends with the address of the dashboard and the address of Jaeger. Start the containers before the server: a server whose send failed drops its traces for the next minute.
+
+Make a folder for this trial and a brief, and switch the export on. The server and the command each need the setting.
+
+```sh
+demo="$(mktemp -d)"
+export NIGHTSHIFT_HOME="$demo/data"
+export NIGHTSHIFT_TRACES_PORT=4318
+printf '# Goal\nExport the list of books as a CSV file.\n\n# Done when\nThe file has one row for each book.\n' > "$demo/brief.md"
+```
+
+Start the server. Go on when it says `Listening on`.
+
+```sh
+apps/cli/src/main.ts serve &
+server=$!
+```
+
+Send the brief. It prints `1`.
+
+```sh
+apps/cli/src/main.ts run create "$demo/brief.md"
+```
+
+Now look at it:
+
+1. Open Jaeger at <http://127.0.0.1:16686>. Choose the service `nightshift` and the operation `Cli.create`, press **Find Traces** and open the trace. It goes from the command over HTTP to the server, to the store and to each SQL statement.
+2. Open the dashboard at <http://127.0.0.1:4748/d/nightshift>. It shows the commands. It does not refresh by itself, so press its refresh button after a few seconds.
+3. On **Duration, 95th percentile**, click a diamond, then **Open the trace in Jaeger**. A diamond is one operation.
+
+The two panels that count operations and failures can show a command up to a minute later.
+
+Stop the server, remove the trial folder and stop the containers:
+
+```sh
+kill $server
+unset NIGHTSHIFT_HOME NIGHTSHIFT_TRACES_PORT
+rm -r "$demo"
+bun run traces:stop
+```
+
+`traces:stop` keeps the traces and the dashboard's numbers, each for 7 days. `bun run traces:remove` deletes them all, also those of earlier work and of other clones of this repository, which share them.
+
+### When nothing appears
+
+- Both the server and the command need `NIGHTSHIFT_TRACES_PORT`. With one of them alone, a trace has one half.
+- A send that fails says nothing. A server whose send failed drops its traces for a minute, so wait and send again.
+- The containers stay stopped after a restart of the computer or of Docker. Run `bun run traces:start` again. The data is kept.
+- A command that says `Nightshift failed for a reason nobody foresaw.` leaves the cause in `failures.log` in the data folder.
+
+### Effect DevTools
+
+For work on Nightshift itself, the same traces can go to Effect DevTools. Start the server of the Effect Dev Tools extension of your editor, which listens on port 34437, and set `NIGHTSHIFT_DEVTOOLS_PORT=34437` for the server and the command. When nothing answers on the port, each command takes up to a second longer, and a server keeps in memory what it could not send. **Unchecked:** nobody has tried this with the extension.
 
 ## How work moves
 
