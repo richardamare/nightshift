@@ -12,6 +12,7 @@ import * as Match from "effect/Match"
 import * as Path from "effect/Path"
 import * as Predicate from "effect/Predicate"
 import * as SqlError from "effect/sql/SqlError"
+import * as Unforeseen from "@/failure/Unforeseen.ts"
 import * as Schema from "@/lib/Schema.ts"
 import type * as Sentence from "@/lib/Sentence.ts"
 import * as DataFolder from "@/settings/DataFolder.ts"
@@ -90,6 +91,7 @@ export const layer = (file: string) =>
   Layer.effectContext(
     Layer.build(Layer.effect(Database, open).pipe(Layer.provide(SqliteClient.layer({ filename: file })))).pipe(
       Effect.mapError((error) => new NotOpened({ reason: reasonOf(error) })),
+      Unforeseen.instead,
       Effect.withSpan("Database.open")
     )
   )

@@ -2,9 +2,11 @@ import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Drizzle from "drizzle-orm"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
 import * as Option from "effect/Option"
 import * as Path from "effect/Path"
+import * as Unforeseen from "@/failure/Unforeseen.ts"
 import * as DataFolder from "@/settings/DataFolder.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
@@ -59,6 +61,33 @@ layer(BunServices.layer)("the database file", (it) => {
         ["Database.open"]
       )
       assert.isTrue(spans.some((span) => span.name === "sqlite"))
+    })
+  )
+
+  it.effect("gives the cause of a failure nobody foresaw to the recorder inside its span", () =>
+    Effect.gen(function* () {
+      const file = yield* DatabaseFile.newFile
+      const path = yield* Path.Path
+      const { spans, tracer } = Recording.recording()
+      const recorded: Array<string> = []
+
+      const exit = yield* open(file).pipe(
+        Effect.provideService(Path.Path, { ...path, fromFileUrl: () => Effect.die(new Error("a path")) }),
+        Effect.provideService(Unforeseen.Recorder, () =>
+          Effect.map(Effect.orDie(Effect.currentSpan), (span) => void recorded.push(span.name))
+        ),
+        Effect.withTracer(tracer),
+        Effect.exit
+      )
+
+      assert.isTrue(Exit.hasDies(exit))
+      assert.deepStrictEqual(recorded, ["Database.open"])
+      const strings = Recording.stringsIn(spans.map(Recording.exported))
+      assert.isTrue(strings.includes("Unforeseen"))
+      assert.deepStrictEqual(
+        strings.filter((found) => found.includes("a path")),
+        []
+      )
     })
   )
 
