@@ -4,7 +4,7 @@
 
 ## The server that exists
 
-**There is no sign-in yet. Every program and every user on this computer that can reach the port can read and write all runs.**
+**There is no sign-in yet. Every program and every user on this computer that can reach the port can read and write all runs.** The [traces](#traces) have no sign-in either.
 
 - The server listens on `127.0.0.1` only, so another computer cannot connect to it.
 - It answers 403, whatever the path, to a request whose `Host` is not exactly `127.0.0.1:<port>`, and to one with an `Origin` or a `Sec-Fetch-Site` header, whatever its value. A web page in your browser can send requests to your own computer, and browsers mark them with these headers, also for an image or a link, which could otherwise tell which run ids exist. The check of `Host` stops a page whose own name was pointed at `127.0.0.1`. The guard was tried by hand in Chrome on 2026-12-24, from pages of three addresses with scripts, a form, an image and a beacon. None read or made a run. The tests write their requests by hand.
@@ -13,7 +13,29 @@
 - The commands connect directly, ignore a proxy that the environment names and follow no redirect, so neither can send a brief elsewhere.
 - A data folder that Nightshift creates is readable by its owner only. A folder that exists already keeps its permissions, and the database files get the usual permissions of new files. The database relies on its folder.
 - Briefs and messages are stored as plain text, in `nightshift.db` and in the files SQLite keeps beside it. Do not put a secret in one.
-- What the server logs holds no text of a brief or message.
+- What the server prints as its log holds no text of a brief or message.
+- `failures.log` in the data folder holds the cause of each failure nobody foresaw. A cause can hold a text of a brief or message, or a path. The file is made readable by its owner only, has no limit of size and is never sent.
+
+### Traces
+
+Nothing is sent unless `NIGHTSHIFT_TRACES_PORT` or `NIGHTSHIFT_DEVTOOLS_PORT` is set, and then only to that port of `127.0.0.1`. **Whatever listens on the port first receives the traces.**
+
+- What is sent is cut before it leaves: names that are fixed words of the code, a list of attributes, and of a failure its tag or name alone. [Design](DESIGN.md#traces) says which. No text of a brief or message, no path of a file, no host name and no user name is among them. Tests read what a receiver of their own gets.
+- The one attribute in words Nightshift does not write is `reason`, SQLite's own message when the store fails. It named no path in any case tried.
+
+`bun run traces:start` opens three ports, all on `127.0.0.1`. Prometheus has no port of this computer. None of the three asks who you are.
+
+| Port  | What               | Who gets in                                                                                     |
+| ----- | ------------------ | ----------------------------------------------------------------------------------------------- |
+| 4318  | Jaeger takes spans | every program and user of this computer can write traces, false ones too                        |
+| 16686 | Jaeger's page      | every program and user of this computer can read every trace                                    |
+| 4748  | Grafana            | every program and user of this computer is an Editor, who can look at everything and explore it |
+
+- Grafana has its basic sign-in off, because the default password would otherwise administer it. It redirects a request under another host name to `127.0.0.1`, so a web page whose own name was pointed at this computer reads nothing from it.
+- Jaeger checks no host name. **Unchecked:** by its source, such a web page could read the traces and write false ones. They hold no text, path or name.
+- **Unchecked:** a container of other work may reach these ports through Docker Desktop.
+- Grafana's reports, update checks, news, plugin installs, external snapshots and alerts are switched off.
+- The traces and the numbers stay in Docker volumes on this computer for 7 days, or until `bun run traces:remove`.
 
 ## What we protect
 
@@ -126,7 +148,8 @@ The server applies them like this:
 
 ## Tokens and logins
 
-- The subscription login stays on its owner's computer. The server never receives it, and people do not share one.
+- **Decided:** an agent uses the subscription of the person who started it. A person signs in inside the agent's own program, and Nightshift never receives or stores that sign-in.
+- People do not share a sign-in. So a run on a computer that a colleague lends still uses the subscription of the person who started the agent.
 - The server needs its own Git identity to read projects and merge. Give it access only to the projects it runs.
 - Tokens and keys stay out of the configuration, the briefs for agents, and this repository.
 - The test sign-in and the scripted model work only in a local copy of the application. Every other environment must refuse them.
@@ -141,3 +164,4 @@ The server applies them like this:
 | How long do we keep transcripts and recordings?          | Undecided. They can contain private code.                                                                |
 | Who can read a run?                                      | Undecided. Members of the project is the likely answer.                                                  |
 | How does a person get back in after they lose a passkey? | Undecided.                                                                                               |
+| Where does the sign-in of an agent in the cloud live?    | Undecided. Nightshift itself never receives or stores it.                                                |

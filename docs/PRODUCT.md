@@ -42,7 +42,10 @@ A review of past runs shows that the way of working itself is worth keeping. In 
 
 - It runs the whole path: plan, build, review, fix, prove, and merge.
 - A server owns the state. Agents and conversations can be replaced at any time.
-- Agents run through T3 Code on each person's own computer, with that person's own subscription.
+- Nightshift starts agents itself. T3 Code is the model for the behaviour, mainly for connecting agents and for SSH. The code is Nightshift's own, neither a fork nor a copy.
+- An agent uses the subscription of the person who started it. A person signs in inside the agent's own program, and Nightshift never receives or stores that sign-in.
+- The application for people is an ordinary web page.
+- Statistics of the operation come from Jaeger, Prometheus and Grafana, not from code of Nightshift's own.
 - A project can switch between Claude Code and Codex without changing its workflow.
 - Teams share workflows, roles, and rules as versioned YAML.
 - Each kind of action has a clear answer: the agent does it alone, asks the lead, asks an approver, or never does it.
@@ -54,19 +57,21 @@ A review of past runs shows that the way of working itself is worth keeping. In 
 - Every run uses the configuration it started with. A new version of the workflow changes only new runs.
 - Silence is never a yes. An unanswered question waits and reminds.
 - After one round of fixes and one attempt by a fresh agent, a person decides.
+- The next steps are Claude Code and Codex started by Nightshift on one Mac, the same on another Mac over SSH, agents in the cloud with one container for each session, other agents through the ACP protocol, and a web page that starts with everything that waits for a person.
+- Where a session runs is a replaceable part. The rules about gates, review and proof stay.
 
 ## What it does not do yet
 
+The web page and agents in the cloud are not built yet. The [build order](DESIGN.md#build-order) says where they stand.
+
 These come after the first version works:
 
-- its own web interface
 - Slack and other chat tools
 - agents that run all the time and look for work
-- agents in the cloud
 - scores that compare models and workflows
 - shared team knowledge. The first version keeps only notes and knowledge for one project
 
-Nightshift does not replace the coding agent, T3 Code, the Git host, or the project's own CI.
+Nightshift does not replace the coding agent, the Git host, or the project's own CI.
 
 ## When the first version is done
 
