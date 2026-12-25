@@ -95,9 +95,9 @@ Each setting comes from the environment. The server reads all four. A command re
 
 ## See what happened
 
-Each command and each request to the server can be a trace: the steps it took, how long each took, and which failed. [Jaeger](https://www.jaegertracing.io) keeps the traces, and [Grafana](https://grafana.com) draws how often each operation ran, how often it failed and how long it took. This takes about five minutes. Besides Bun you need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose v2, running. Run `bun install` once, then run the commands in the root of the repository, in one terminal.
+Each command and each request to the server can be a trace: the steps it took, how long each took, and which failed. [Jaeger](https://www.jaegertracing.io) keeps the traces, and [Grafana](https://grafana.com) draws how often each operation ran, how often it failed and how long it took. This takes about five minutes, not counting the first download of the images. Besides Bun you need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose v2, running. Run `bun install` once, then run the commands in the root of the repository, in one terminal.
 
-Start Jaeger, Prometheus and Grafana. The first start downloads their images, which can take longer than the rest.
+Start Jaeger, Prometheus and Grafana. The first start downloads their images.
 
 ```sh
 bun run traces:start

@@ -92,7 +92,7 @@ Runs and messages are in one table of SQLite, `events`. A run is the row of its 
 - When the server dies between saving and answering, or no answer comes in 30 s, a command that sends something says that it may be saved, and to look before sending it again. It does not try again by itself.
 - **Proposed:** before an agent or a runner sends messages by itself, each message needs a key, so that sending it twice saves it once.
 - A reader that stops early, as in `nightshift run show 1 | head`, ends the command quietly.
-- A failure nobody foresaw prints one sentence, `Nightshift failed for a reason nobody foresaw.` The server answers such a failure with a 500. Its cause goes to `failures.log` in the data folder, once, with the time and, where there is one, the id of the trace. The file is made readable by its owner only, has no limit of size and is never sent. It can hold a text or a path. When it cannot be written, nothing more happens.
+- A failure nobody foresaw prints one sentence, `Nightshift failed for a reason nobody foresaw.` The server answers such a failure with a 500. Its cause goes to `failures.log` in the data folder, once, with the time and, where there is one, the id of the trace. Without a setting, no collector holds that trace. The file is made readable by its owner only, has no limit of size and is never sent. It can hold a text or a path. When it cannot be written, nothing more happens.
 
 ### Traces
 
