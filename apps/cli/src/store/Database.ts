@@ -82,10 +82,14 @@ const open = Effect.gen(function* () {
 /** The open database, as Drizzle reads and writes it. */
 export class Database extends Context.Service<Database, Effect.Success<typeof open>>()("nightshift/Database") {}
 
-/** The database in this file, which is created when it is missing. */
+/**
+ * The database in this file, which is created when it is missing. Opening it is one span, which the statements that set
+ * it up and migrate it are under.
+ */
 export const layer = (file: string) =>
   Layer.effectContext(
     Layer.build(Layer.effect(Database, open).pipe(Layer.provide(SqliteClient.layer({ filename: file })))).pipe(
-      Effect.mapError((error) => new NotOpened({ reason: reasonOf(error) }))
+      Effect.mapError((error) => new NotOpened({ reason: reasonOf(error) })),
+      Effect.withSpan("Database.open")
     )
   )

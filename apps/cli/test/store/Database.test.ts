@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest"
 import * as Drizzle from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
+import * as Option from "effect/Option"
 import * as Path from "effect/Path"
 import * as DataFolder from "@/settings/DataFolder.ts"
 import * as Database from "@/store/Database.ts"
@@ -43,6 +44,21 @@ layer(BunServices.layer)("the database file", (it) => {
       assert.isTrue(strings.includes("Database.fileIn"))
       assert.isTrue(strings.includes("DataFolderNotMade"))
       assert.deepStrictEqual(named, [])
+    })
+  )
+
+  it.effect("is opened under one span, which holds every statement of the setup and the migrations", () =>
+    Effect.gen(function* () {
+      const file = yield* DatabaseFile.newFile
+      const { spans, tracer } = Recording.recording()
+
+      yield* open(file).pipe(Effect.withTracer(tracer))
+
+      assert.deepStrictEqual(
+        spans.filter((span) => Option.isNone(span.parent)).map((span) => span.name),
+        ["Database.open"]
+      )
+      assert.isTrue(spans.some((span) => span.name === "sqlite"))
     })
   )
 
