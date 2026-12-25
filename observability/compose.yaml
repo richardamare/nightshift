@@ -47,7 +47,8 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_AUTH_BASIC_ENABLED: "false"
-      # A request under another host name is refused, so a web page whose name points at this computer gets nothing.
+      # A request under another host name is redirected to 127.0.0.1, so a web page whose name points at this computer reads
+      # nothing.
       GF_SERVER_DOMAIN: "127.0.0.1"
       GF_SERVER_ENFORCE_DOMAIN: "true"
       GF_SERVER_ROOT_URL: http://127.0.0.1:4748/
