@@ -151,7 +151,7 @@ bun run traces:stop
 - Both the server and the command need `NIGHTSHIFT_TRACES_PORT`. With one of them alone, a trace has one half.
 - A send that fails says nothing. A server whose send failed drops its traces for a minute, so wait and send again.
 - The containers stay stopped after a restart of the computer or of Docker. Run `bun run traces:start` again. The data is kept.
-- A command that says `Nightshift failed for a reason nobody foresaw.` leaves the cause in `failures.log` in the data folder.
+- When a command says `Nightshift failed for a reason nobody foresaw.`, or the server logs `A request failed for a reason nobody foresaw.`, the cause is in `failures.log` in the data folder.
 
 ### Effect DevTools
 
