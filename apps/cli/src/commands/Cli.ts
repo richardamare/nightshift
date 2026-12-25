@@ -11,10 +11,13 @@ import * as Run from "@/commands/Run.ts"
 import * as Serve from "@/commands/Serve.ts"
 import * as Unforeseen from "@/failure/Unforeseen.ts"
 import type * as Sentence from "@/lib/Sentence.ts"
+import * as Telemetry from "@/telemetry/Telemetry.ts"
 
 const nightshift = Command.make("nightshift").pipe(
   Command.withDescription("Run long AI coding work."),
-  Command.withSubcommands([Serve.command, Run.command])
+  Command.withSubcommands([Serve.command, Run.command]),
+  // Around the work of a command and not around the program, so that help is printed whatever the settings say.
+  Command.provide(Telemetry.layer)
 )
 
 /** Ends the program with exit code 1, without a report of the error itself. */

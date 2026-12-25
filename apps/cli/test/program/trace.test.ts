@@ -28,11 +28,17 @@ import * as Nightshift from "./nightshift.ts"
 /** A word that is in every brief and message here and in the path of every file that a command is given. */
 const marker = "zanzibar"
 
-/** Runs the program in this process against the server on the port, with these parts of its standard streams. */
-const nightshift = (port: number, args: ReadonlyArray<string>, streams: Partial<Stdio.Stdio> = {}) =>
+/**
+ * Runs the program in this process against the server on the port, with these parts of its standard streams. Its data
+ * folder, where the causes of its defects go, is the one given.
+ */
+const nightshift = (port: number, home: string, args: ReadonlyArray<string>, streams: Partial<Stdio.Stdio> = {}) =>
   Cli.run.pipe(
     Effect.provide(Stdio.layerTest({ args: Effect.succeed(args), ...streams })),
-    Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown({ NIGHTSHIFT_PORT: String(port) })),
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromUnknown({ NIGHTSHIFT_PORT: String(port), NIGHTSHIFT_HOME: home })
+    ),
     Effect.exit,
     Effect.asVoid
   )
@@ -64,25 +70,26 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
       yield* fileSystem.writeFileString(file, brief)
       yield* fileSystem.writeFileString(lacking, refused)
       const database = yield* DatabaseFile.newFile
+      const home = yield* Nightshift.newFolder
 
       yield* Effect.gen(function* () {
         const port = yield* Nightshift.freePort
         yield* Layer.build(Server.layer(port, database))
-        yield* nightshift(port, ["run", "create", file])
-        yield* nightshift(port, ["run", "message", "1", marker])
-        yield* nightshift(port, ["run", "show", "1"])
-        yield* nightshift(port, ["run", "list"])
+        yield* nightshift(port, home, ["run", "create", file])
+        yield* nightshift(port, home, ["run", "message", "1", marker])
+        yield* nightshift(port, home, ["run", "show", "1"])
+        yield* nightshift(port, home, ["run", "list"])
 
         // Every way of failing: a refused brief, a file that cannot be read, a text that cannot be kept, a text that
         // lacks its id, a defect of a command while it reads and while it writes, a failed write, a defect inside each
         // request of the client and, on a server of its own, a defect of each handler.
-        yield* nightshift(port, ["run", "create", lacking])
-        yield* nightshift(port, ["run", "create", path.join(folder, "missing.md")])
-        yield* nightshift(port, ["run", "message", "1", `${marker}\uD800`])
+        yield* nightshift(port, home, ["run", "create", lacking])
+        yield* nightshift(port, home, ["run", "create", path.join(folder, "missing.md")])
+        yield* nightshift(port, home, ["run", "message", "1", `${marker}\uD800`])
         // A text without its id stands where the id belongs.
-        yield* nightshift(port, ["run", "message", marker])
-        yield* nightshift(port, ["run", "message", "1", "--file", "-"], { stdin: Stream.die(new Error(marker)) })
-        yield* nightshift(port, ["run", "show", "1"], { stdout: () => Sink.die(new Error(marker)) })
+        yield* nightshift(port, home, ["run", "message", marker])
+        yield* nightshift(port, home, ["run", "message", "1", "--file", "-"], { stdin: Stream.die(new Error(marker)) })
+        yield* nightshift(port, home, ["run", "show", "1"], { stdout: () => Sink.die(new Error(marker)) })
         // A write that fails for another reason than a reader that stopped, here for a full disk.
         const full = PlatformError.systemError({
           _tag: "Unknown",
@@ -90,7 +97,7 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
           method: "stdout",
           cause: Object.assign(new Error(marker), { code: "ENOSPC" })
         })
-        yield* nightshift(port, ["run", "show", "1"], { stdout: () => Sink.fail(full) })
+        yield* nightshift(port, home, ["run", "show", "1"], { stdout: () => Sink.fail(full) })
         // The client names the span of a request with this function, inside the request.
         for (const args of [
           ["run", "create", file],
@@ -98,7 +105,7 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
           ["run", "show", "1"],
           ["run", "list"]
         ]) {
-          yield* nightshift(port, args).pipe(
+          yield* nightshift(port, home, args).pipe(
             Effect.provideService(HttpClient.SpanNameGenerator, () => {
               throw new Error(marker)
             })
@@ -106,10 +113,10 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
         }
 
         const broken = yield* Serving.serving(Serving.broken(marker))
-        yield* nightshift(broken, ["run", "create", file])
-        yield* nightshift(broken, ["run", "message", "1", marker])
-        yield* nightshift(broken, ["run", "show", "1"])
-        yield* nightshift(broken, ["run", "list"])
+        yield* nightshift(broken, home, ["run", "create", file])
+        yield* nightshift(broken, home, ["run", "message", "1", marker])
+        yield* nightshift(broken, home, ["run", "show", "1"])
+        yield* nightshift(broken, home, ["run", "list"])
       }).pipe(Effect.scoped, Effect.withTracer(tracer), Effect.provide(Logger.layer([logger, Logger.tracerLogger])))
 
       // The first four commands, each one trace from the command over HTTP to the statements in the database.

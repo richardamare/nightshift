@@ -4,13 +4,13 @@
  */
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as HttpClientError from "effect/http/HttpClientError"
 import * as HttpApiClient from "effect/http-api/HttpApiClient"
 import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
 import * as Option from "effect/Option"
 import * as Api from "@/api/Api.ts"
+import * as DirectHttp from "@/client/DirectHttp.ts"
 import type * as Message from "@/domain/Message.ts"
 import type * as Run from "@/domain/Run.ts"
 import * as Unforeseen from "@/failure/Unforeseen.ts"
@@ -124,11 +124,5 @@ const make = Effect.gen(function* () {
 
 export class Client extends Context.Service<Client, Effect.Success<typeof make>>()("nightshift/Client") {}
 
-// The client connects to the server itself. A proxy that the environment names would be given every brief, and a
-// redirect would send it where the answer says.
-const directly: BunFetchRequestInit = { proxy: false, redirect: "error" }
-
-const http = FetchHttpClient.layer.pipe(Layer.provide(Layer.succeed(FetchHttpClient.RequestInit, directly)))
-
 /** The client of the server that listens on the port of the settings. */
-export const layer = Layer.effect(Client, make).pipe(Layer.provide(http))
+export const layer = Layer.effect(Client, make).pipe(Layer.provide(DirectHttp.layer))
