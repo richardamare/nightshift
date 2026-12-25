@@ -70,7 +70,7 @@
         "defaults": {
           "unit": "short",
           "min": 0,
-          "noValue": "No operation of this choice has failed.",
+          "noValue": "No failure of the chosen operations in this time.",
           "color": { "mode": "palette-classic-by-name" },
           "custom": { "lineWidth": 2, "showPoints": "always", "pointSize": 8 }
         },
