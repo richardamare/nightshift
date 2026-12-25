@@ -1,6 +1,6 @@
 # Nightshift
 
-Nightshift is a server that runs long AI coding work. The repository holds the design, the checks and the `nightshift` program in `apps/cli`, a server that keeps briefs and messages with the commands that use it. The rest of the design is not built. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
+Nightshift is a server that runs long AI coding work. The repository holds the design, the checks and the `nightshift` program in `apps/cli`, a server that keeps briefs and messages with the commands that use it, and in `observability` the containers that show its traces. The rest of the design is not built. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
 
 ## Changing code
 
@@ -42,13 +42,17 @@ Bun runs everything: `bun install`, `bun run <script>` and `bun run <tool>`. Tes
 
 ## Checks
 
-`bun run check` runs the format check, the lint, the unused code check, the type check and the tests, as CI does. What code may not do is a rule of that check: `.oxlintrc.json` lists the rules and what each folder may import, `lint/` holds our own rules and the check of disable comments, and `lint/fixtures` has refused and accepted examples. A disable comment names its rule and gives a reason:
+`bun run check` runs the format check, the lint, the unused code check, the type check and the tests, as CI does. It needs no containers. What code may not do is a rule of that check: `.oxlintrc.json` lists the rules and what each folder may import, `lint/` holds our own rules and the check of disable comments, and `lint/fixtures` has refused and accepted examples. A disable comment names its rule and gives a reason:
 
 ```ts
 // oxlint-disable-next-line <rule> -- <reason>
 ```
 
 `@ts-nocheck` and `@effect-diagnostics` comments are refused.
+
+## Traces on this computer
+
+`bun run traces:start` starts Jaeger, Prometheus and Grafana from `observability/` with `scripts/traces.ts`, `bun run traces:stop` stops them and keeps their data, and `bun run traces:remove` deletes it. The containers and the data belong to the project `nightshift-traces`, so every clone shares them. To try a change without touching that data, set `COMPOSE_PROJECT_NAME` to a name that starts with `nightshift-`. [Design](docs/DESIGN.md#traces) says what leaves the program.
 
 ## Language
 
