@@ -1,0 +1,44 @@
+# Jaeger takes spans over OTLP, keeps them for 7 days, shows them, and counts them into metrics for Prometheus.
+extensions:
+  jaeger_storage:
+    backends:
+      traces:
+        badger:
+          directories: { keys: /tmp/keys, values: /tmp/values }
+          ephemeral: false
+          ttl: { spans: 168h }
+  jaeger_query:
+    storage: { traces: traces }
+    http: { endpoint: "0.0.0.0:16686" }
+
+receivers:
+  otlp:
+    protocols:
+      http: { endpoint: "0.0.0.0:4318" }
+
+processors:
+  batch: { timeout: 200ms }
+
+connectors:
+  span_metrics:
+    # Each exemplar is the id of one trace behind a point of the duration.
+    exemplars: { enabled: true }
+    metrics_flush_interval: 5s
+    histogram:
+      explicit:
+        buckets: [1ms, 2ms, 5ms, 10ms, 20ms, 50ms, 100ms, 200ms, 500ms, 1s, 2s, 5s, 10s, 30s]
+    # Two versions of the program share one series. Apart, each would break the other's counters.
+    resource_metrics_key_attributes: [service.name]
+
+exporters:
+  jaeger_storage_exporter: { trace_storage: traces }
+  prometheus: { endpoint: "0.0.0.0:8889", enable_open_metrics: true }
+
+service:
+  extensions: [jaeger_storage, jaeger_query]
+  pipelines:
+    traces: { receivers: [otlp], processors: [batch], exporters: [jaeger_storage_exporter, span_metrics] }
+    metrics: { receivers: [span_metrics], exporters: [prometheus] }
+  telemetry:
+    # Jaeger does not trace itself, so it holds the traces of Nightshift alone.
+    traces: { level: none }

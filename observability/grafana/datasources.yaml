@@ -1,0 +1,24 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 2s
+      # A link to Jaeger's own page. Grafana's link to a Jaeger data source opens "No data". The two dollar signs
+      # stand for one.
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          url: "http://127.0.0.1:16686/trace/$${__value.raw}"
+          urlDisplayLabel: Open the trace in Jaeger
+  # For Explore.
+  - name: Jaeger
+    uid: jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    editable: false
