@@ -129,9 +129,9 @@ apps/cli/src/main.ts run create "$demo/brief.md"
 
 Now look at it:
 
-1. Open Jaeger at <http://127.0.0.1:16686>. Choose the service `nightshift` and the operation `Cli.create`, press **Find Traces** and open the trace. It goes from the command over HTTP to the server, to the store and to each SQL statement.
+1. Open Jaeger at <http://127.0.0.1:16686>. Choose the service `nightshift` and the span name `Cli.create`, press **Find Traces** and open the trace. It goes from the command over HTTP to the server, to the store and to each SQL statement.
 2. Open the dashboard at <http://127.0.0.1:4748/d/nightshift>. It shows the commands. It does not refresh by itself, so press its refresh button after a few seconds.
-3. On **Duration, 95th percentile**, click a diamond, then **Open the trace in Jaeger**. A diamond is one operation.
+3. On **Duration, 95th percentile**, click a diamond, then **Open the trace in Jaeger**. A diamond is one operation. After several commands only some have one, and Jaeger has them all.
 
 The two panels that count operations and failures can show a command up to a minute later.
 
