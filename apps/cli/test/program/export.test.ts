@@ -278,13 +278,11 @@ layer(BunServices.layer)("what the program sends", (it) => {
         const path = yield* Path.Path
         const create = Nightshift.posting("/runs", { brief: Nightshift.brief })
 
-        // Another program holds the lock, and then the file under a server is no database any more.
+        // Another program holds the lock, and then it drops the table.
         const { port, env, database } = yield* serving({ traces: collector.port })
         const server = yield* Nightshift.start({ env })
         yield* DatabaseFile.locked(database, Nightshift.send(port, create))
-        yield* fileSystem.writeFileString(database, "garbage ".repeat(4000))
-        yield* fileSystem.remove(`${database}-wal`)
-        yield* fileSystem.remove(`${database}-shm`)
+        yield* DatabaseFile.query(database, "DROP TABLE events")
         yield* Nightshift.send(port, create)
         yield* server.stop("SIGINT")
 
@@ -308,7 +306,7 @@ layer(BunServices.layer)("what the program sends", (it) => {
         const { spans } = Receiver.read(collector.bodies())
         assert.deepStrictEqual(reasonsIn(spans), [
           ["The store failed.", "database is locked"],
-          ["The store failed.", "disk I/O error"]
+          ["The store failed.", "no such table: events"]
         ])
         const unopened = collector.requests().filter((request) => request.includes("DatabaseNotOpened"))
         assert.strictEqual(unopened.length, 2)
