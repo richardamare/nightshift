@@ -4,6 +4,7 @@ import * as Drizzle from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
+import * as DataFolder from "@/settings/DataFolder.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
 import * as Recording from "../recording.ts"
@@ -34,7 +35,7 @@ layer(BunServices.layer)("the database file", (it) => {
 
       const { error, named, strings } = yield* failingAt(folder, Database.fileIn(folder))
 
-      assert.deepStrictEqual(error, new Database.FolderNotMade())
+      assert.deepStrictEqual(error, new DataFolder.NotMade())
       assert.strictEqual(
         error.message,
         "The data folder cannot be made, so check NIGHTSHIFT_HOME and the permissions above it."
