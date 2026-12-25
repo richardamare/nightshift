@@ -9,11 +9,12 @@ import * as Schema from "effect/Schema"
 const serving = <A extends { readonly stop: (force: boolean) => unknown }>(start: () => A) =>
   Effect.acquireRelease(Effect.sync(start), (server) => Effect.sync(() => void server.stop(true)))
 
-/** A collector that answers each request with this status, or with nothing at all when there is none. */
-export const collector = (status: number | undefined = 200) =>
+/** A collector that answers each request with this status, or takes it and never answers. */
+export const collector = (answer: number | "never" = 200) =>
   Effect.gen(function* () {
     const received: Array<string> = []
     const bodies: Array<string> = []
+    const given = { up: 0 }
     const server = yield* serving(() =>
       Bun.serve({
         hostname: "127.0.0.1",
@@ -22,12 +23,13 @@ export const collector = (status: number | undefined = 200) =>
           const body = await request.text()
           bodies.push(body)
           received.push([request.method, request.url, JSON.stringify([...request.headers]), body].join("\n"))
-          if (status === undefined) return new Promise<Response>(() => {})
-          return new Response("{}", { status, headers: { "content-type": "application/json" } })
+          request.signal.addEventListener("abort", () => void (given.up += 1))
+          if (answer === "never") return new Promise<Response>(() => {})
+          return new Response("{}", { status: answer, headers: { "content-type": "application/json" } })
         }
       })
     )
-    return { port: Number(server.port), requests: () => received, bodies: () => bodies }
+    return { port: Number(server.port), requests: () => received, bodies: () => bodies, givenUp: () => given.up }
   })
 
 /** Effect DevTools as far as its client needs it: it answers a ping and keeps every frame. */

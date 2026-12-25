@@ -2,6 +2,7 @@
 import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Array from "effect/Array"
+import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
@@ -226,7 +227,7 @@ layer(BunServices.layer)("what the program sends", (it) => {
     "changes nothing a command says or how it ends when nothing takes it, and is tried once",
     () =>
       Effect.gen(function* () {
-        const hanging = yield* Receiver.collector(undefined)
+        const hanging = yield* Receiver.collector("never")
         const refusing = yield* Receiver.collector(503)
         const { env } = yield* Nightshift.settings
         yield* Nightshift.start({ env })
@@ -237,8 +238,11 @@ layer(BunServices.layer)("what the program sends", (it) => {
           [refusing.port, () => refusing.requests().length]
         ] as const) {
           const sending = { ...env, NIGHTSHIFT_TRACES_PORT: String(port) }
-          assert.deepStrictEqual(yield* Nightshift.run(sending, ["run", "list"]), Nightshift.printed("No runs yet.\n"))
+          const [took, ended] = yield* Effect.timed(Nightshift.run(sending, ["run", "list"])).pipe(TestClock.withLive)
+          assert.deepStrictEqual(ended, Nightshift.printed("No runs yet.\n"))
           assert.isAtMost(requests(), 1)
+          // The end waits 300 ms for a send. The rest is what a busy computer needs to run a command.
+          assert.isBelow(Duration.toMillis(took), 2500)
         }
         assert.strictEqual(hanging.requests().length, 1)
         assert.strictEqual(refusing.requests().length, 1)
