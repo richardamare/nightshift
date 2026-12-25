@@ -19,22 +19,24 @@ In `apps/cli`:
 
 - Only `main.ts` stands directly in `src`. Each folder has one job:
 
-  | Folder     | Holds                                                            |
-  | ---------- | ---------------------------------------------------------------- |
-  | `lib`      | helpers that know no Nightshift                                  |
-  | `domain`   | the brief, the message, the run and its events, with their rules |
-  | `store`    | the database file, its table, and what saves and reads runs      |
-  | `api`      | the endpoints and their statuses, shared by server and client    |
-  | `server`   | the HTTP server, its guard and a function for each endpoint      |
-  | `client`   | the typed client, and what can go wrong on the way to the server |
-  | `commands` | `serve` and `run`, and reading what a command is given           |
-  | `settings` | the port and the data folder                                     |
-  | `failure`  | the failure that nobody foresaw                                  |
+  | Folder      | Holds                                                            |
+  | ----------- | ---------------------------------------------------------------- |
+  | `lib`       | helpers that know no Nightshift                                  |
+  | `domain`    | the brief, the message, the run and its events, with their rules |
+  | `store`     | the database file, its table, and what saves and reads runs      |
+  | `api`       | the endpoints and their statuses, shared by server and client    |
+  | `server`    | the HTTP server, its guard and a function for each endpoint      |
+  | `client`    | the typed client, and what can go wrong on the way to the server |
+  | `commands`  | `serve` and `run`, and reading what a command is given           |
+  | `settings`  | what the environment sets, and the data folder                   |
+  | `failure`   | the failure that nobody foresaw, and the file its cause goes to  |
+  | `telemetry` | what leaves the program about its work                           |
 
 - A change of `src/store/EventsTable.ts` gets its migration from `bun run migrations:new` in `apps/cli`. A merged migration is never edited.
 - A name does not repeat its module, and the type a file is about has the file's name: `Run.Run`, `Run.Id`, not `Run.RunId`.
 - A structure of the domain is a `Schema.TaggedStruct`, made with its `.make`: `Run.Created.make({ runId, at, brief, goal })`.
-- An error that a person can meet says its sentence in its class, as `override get message(): Sentence.Sentence`, and only an error with such a message is printed: `Run.NotFound` says `There is no run 7.` An exporter of traces sends the message, so it holds no path and no text of a brief or message.
+- An error that a person can meet says its sentence in its class, as `override get message(): Sentence.Sentence`, and only an error with such a message is printed: `Run.NotFound` says `There is no run 7.` The message is printed and is not sent: of a failure, only its tag or name leaves the program, so those are fixed words.
+- What leaves the program about its work is what `telemetry/Cut.ts` lets through. Names of spans and log messages are fixed words of the code, a value goes into an annotation, and an annotation that is sent has its key in that file's list and holds no path and no text of a brief or message.
 
 Bun runs everything: `bun install`, `bun run <script>` and `bun run <tool>`. Tests run with `bun run test`, which is Vitest on Bun; `bun test` cannot load `@effect/vitest`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
 
