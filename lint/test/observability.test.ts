@@ -1,0 +1,108 @@
+/**
+ * What the files of observability/ promise, read without a container. Each rule is a list of what breaks it: it has
+ * none for the files as they are, and one for a file that is broken on purpose.
+ */
+import { assert, describe, it } from "@effect/vitest"
+import * as Schema from "effect/Schema"
+
+const folder = `${import.meta.dir}/../../observability`
+
+const Compose = Schema.Struct({
+  services: Schema.Record(
+    Schema.String,
+    Schema.Struct({
+      image: Schema.String,
+      ports: Schema.optionalKey(Schema.Array(Schema.String)),
+      environment: Schema.optionalKey(Schema.Record(Schema.String, Schema.String))
+    })
+  )
+})
+
+const Datasources = Schema.Struct({ datasources: Schema.Array(Schema.Struct({ uid: Schema.String })) })
+
+const Jaeger = Schema.Struct({ connectors: Schema.Struct({ span_metrics: Schema.Unknown }) })
+
+const Query = Schema.Struct({ query: Schema.String })
+const Dashboard = Schema.Struct({
+  templating: Schema.Struct({ list: Schema.Array(Schema.Struct({ query: Query })) }),
+  panels: Schema.Array(Schema.Struct({ targets: Schema.Array(Schema.Struct({ expr: Schema.String })) }))
+})
+
+const yaml = async <A>(schema: Schema.Decoder<A>, file: string): Promise<A> =>
+  Schema.decodeUnknownSync(schema)(Bun.YAML.parse(await Bun.file(`${folder}/${file}`).text()))
+
+const compose = await yaml(Compose, "compose.yaml")
+const datasources = await yaml(Datasources, "grafana/datasources.yaml")
+const jaeger = await yaml(Jaeger, "jaeger.yaml")
+const dashboardText = await Bun.file(`${folder}/grafana/nightshift.json`).text()
+const dashboard = Schema.decodeUnknownSync(Schema.fromJsonString(Dashboard))(dashboardText)
+
+type Services = (typeof Compose.Type)["services"]
+
+const unpinned = (services: Services) =>
+  Object.values(services)
+    .map((service) => service.image)
+    .filter((image) => !/^[^:@]+:v?\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/.test(image))
+
+const reachable = (services: Services) =>
+  Object.values(services)
+    .flatMap((service) => service.ports ?? [])
+    .filter((port) => !port.startsWith("127.0.0.1:"))
+
+const basicSignIn = (services: Services) =>
+  services["grafana"]?.environment?.["GF_AUTH_BASIC_ENABLED"] === "false" ? [] : ["basic sign-in is on"]
+
+/** The uids of data sources that a dashboard names and no data source has. */
+const unknownUids = (text: string) => {
+  const known = new Set(datasources.datasources.map((datasource) => datasource.uid))
+  return [...text.matchAll(/"type":\s*"(?:prometheus|jaeger)",\s*"uid":\s*"([^"]*)"/g)]
+    .map((match) => match[1] ?? "")
+    .filter((uid) => !known.has(uid))
+}
+
+// An id as a dimension or in a query would make a series for each run or trace.
+const ids = (texts: ReadonlyArray<string>) => texts.filter((text) => /(trace|span|run|message)[._]?id/i.test(text))
+
+const connector = JSON.stringify(jaeger.connectors.span_metrics)
+const queries = [
+  ...dashboard.templating.list.map((variable) => variable.query.query),
+  ...dashboard.panels.flatMap((panel) => panel.targets.map((target) => target.expr))
+]
+
+/** The services with one of them changed. */
+const changed = (name: string, change: Partial<Services[string]>): Services => ({
+  ...compose.services,
+  [name]: { image: "", ...compose.services[name], ...change }
+})
+
+describe("observability", () => {
+  it("names each image by its version and digest", () => {
+    assert.deepStrictEqual(unpinned(compose.services), [])
+    assert.deepStrictEqual(unpinned(changed("jaeger", { image: "jaegertracing/jaeger:2.23.0" })), [
+      "jaegertracing/jaeger:2.23.0"
+    ])
+  })
+
+  it("puts each port on 127.0.0.1", () => {
+    assert.deepStrictEqual(reachable(compose.services), [])
+    assert.deepStrictEqual(reachable(changed("grafana", { ports: ["4748:3000"] })), ["4748:3000"])
+  })
+
+  it("names data sources that exist", () => {
+    assert.include(dashboardText, `"uid": "prometheus"`)
+    assert.deepStrictEqual(unknownUids(dashboardText), [])
+    assert.deepStrictEqual(unknownUids(`{ "type": "prometheus", "uid": "other" }`), ["other"])
+  })
+
+  it("has no basic sign-in in Grafana", () => {
+    assert.deepStrictEqual(basicSignIn(compose.services), [])
+    assert.deepStrictEqual(basicSignIn(changed("grafana", { environment: {} })), ["basic sign-in is on"])
+  })
+
+  it("counts and asks by no id", () => {
+    assert.deepStrictEqual(ids([connector, ...queries]), [])
+    const dimension = `{"dimensions":[{"name":"runId"}]}`
+    const query = `sum by (trace_id) (calls)`
+    assert.deepStrictEqual(ids([dimension, query]), [dimension, query])
+  })
+})
