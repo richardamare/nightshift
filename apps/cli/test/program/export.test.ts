@@ -163,15 +163,14 @@ layer(BunServices.layer)("what the program sends", (it) => {
         assert.deepStrictEqual(Leaks.containing(sent, yield* Leaks.secrets), [])
 
         // The cause that was not sent is kept, once, under the id of the trace that was sent.
-        const log = path.join(home, "failures.log")
-        const entries = (yield* fileSystem.readFileString(log)).split(/^(?=\d{4}-)/m)
-        const ofTheCheck = entries.filter((entry) => entry.includes("the check of a brief"))
+        const entries = yield* Leaks.failures(home)
+        const ofTheCheck = entries.filter(({ text }) => text.includes("the check of a brief"))
         assert.strictEqual(entries.length, 2)
         assert.strictEqual(ofTheCheck.length, 1)
         const traces = new Set(spans.map(({ traceId }) => traceId))
-        for (const entry of entries) assert.isTrue(traces.has(/  trace ([0-9a-f]{32})\n/.exec(entry)?.[1] ?? ""))
-        assert.include(ofTheCheck[0] ?? "", marker)
-        assert.strictEqual((yield* fileSystem.stat(log)).mode & 0o777, 0o600)
+        for (const { trace } of entries) assert.isTrue(traces.has(trace))
+        assert.include(ofTheCheck[0]?.text ?? "", marker)
+        assert.strictEqual((yield* fileSystem.stat(path.join(home, "failures.log"))).mode & 0o777, 0o600)
       }),
     Nightshift.manyPrograms
   )

@@ -71,7 +71,7 @@ export const printed = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" })
  * shell that runs the tests, so a program writes into the folder that the test names, or into a `HOME` that goes with
  * the test.
  */
-const environment = (env: Record<string, string | undefined>) =>
+export const environment = (env: Record<string, string | undefined>) =>
   Effect.map(newFolder, (user) => ({
     HOME: user,
     NIGHTSHIFT_HOME: undefined,

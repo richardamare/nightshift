@@ -7,10 +7,8 @@ import { assert, layer } from "@effect/vitest"
 import * as Array from "effect/Array"
 import * as ConfigProvider from "effect/ConfigProvider"
 import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Logger from "effect/Logger"
-import * as Path from "effect/Path"
 import * as Stdio from "effect/Stdio"
 import * as Cli from "@/commands/Cli.ts"
 import * as FailureLog from "@/failure/FailureLog.ts"
@@ -42,8 +40,6 @@ const dyingStore = (file: string) =>
 layer(BunServices.layer)("what is sent of a defect in the server", (it) => {
   it.effect("is its type alone, and its cause is in failures.log once", () =>
     Effect.gen(function* () {
-      const fileSystem = yield* FileSystem.FileSystem
-      const path = yield* Path.Path
       const collector = yield* Receiver.collector()
       const devtools = yield* Receiver.devtools
       const home = yield* Nightshift.newFolder
@@ -90,9 +86,9 @@ layer(BunServices.layer)("what is sent of a defect in the server", (it) => {
       assert.isAbove(Leaks.containing(sent, ["A request failed for a reason nobody foresaw."]).length, 0)
       assert.deepStrictEqual(Leaks.containing(sent, yield* Leaks.secrets), [])
 
-      const entries = (yield* fileSystem.readFileString(path.join(home, "failures.log"))).split(/^(?=\d{4}-)/m)
+      const entries = yield* Leaks.failures(home)
       assert.strictEqual(entries.length, stores.length)
-      const traces = Array.dedupe(entries.map((entry) => /  trace ([0-9a-f]{32})\n/.exec(entry)?.[1] ?? ""))
+      const traces = Array.dedupe(entries.map(({ trace }) => trace))
       assert.strictEqual(traces.length, stores.length)
       for (const trace of traces) assert.isTrue(spans.some(({ traceId }) => traceId === trace))
     })

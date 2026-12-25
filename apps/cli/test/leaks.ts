@@ -1,5 +1,6 @@
 /** What must not be sent, the search for it in what was received, and a way to make the real program fail with it. */
 import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
 import * as Path from "effect/Path"
 import * as Os from "node:os"
 
@@ -30,6 +31,14 @@ export const containing = (received: ReadonlyArray<string>, words: ReadonlyArray
       return at === -1 ? [] : [[word, text.slice(Math.max(0, at - 100), at + 100)]]
     })
   )
+
+/** The entries of the failures.log in this data folder, each with the id of its trace, or an empty one. */
+export const failures = Effect.fnUntraced(function* (home: string) {
+  const fileSystem = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+  const log = yield* fileSystem.readFileString(path.join(home, "failures.log"))
+  return log.split(/^(?=\d{4}-)/m).map((text) => ({ text, trace: /  trace ([0-9a-f]{32})\n/.exec(text)?.[1] ?? "" }))
+})
 
 /**
  * A module for Bun's `--preload`, which gives the program a defect in the check of a brief whose line holds `explode`.

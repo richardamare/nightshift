@@ -180,7 +180,11 @@ layer(BunServices.layer)("starting the server", (it) => {
         JSON.stringify({ compilerOptions: { paths: { "@/*": ["./src/*"] } } })
       )
 
-      const ended = yield* Repository.run(copy, [path.join(copy, "src/main.ts"), "serve"], env)
+      const ended = yield* Repository.run(
+        copy,
+        [path.join(copy, "src/main.ts"), "serve"],
+        yield* Nightshift.environment(env)
+      )
 
       assert.deepStrictEqual(ended, {
         exitCode: 1,
