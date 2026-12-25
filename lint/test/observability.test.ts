@@ -5,7 +5,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Schema from "effect/Schema"
 
-const folder = `${import.meta.dir}/../../observability`
+const folder = `${import.meta.dirname}/../../observability`
 
 const Compose = Schema.Struct({
   services: Schema.Record(
