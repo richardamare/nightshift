@@ -60,6 +60,9 @@ const unknownUids = (text: string) => {
     .filter((uid) => !known.has(uid))
 }
 
+// Points are further apart the longer the shown time is, so a fixed time to look back would miss what ran between two.
+const fixedWindows = (texts: ReadonlyArray<string>) => texts.filter((text) => /\[\d|offset \d/.test(text))
+
 // An id as a dimension or in a query would make a series for each run or trace.
 const ids = (texts: ReadonlyArray<string>) => texts.filter((text) => /(trace|span|run|message)[._]?id/i.test(text))
 
@@ -92,6 +95,12 @@ describe("observability", () => {
     assert.include(dashboardText, `"uid": "prometheus"`)
     assert.deepStrictEqual(unknownUids(dashboardText), [])
     assert.deepStrictEqual(unknownUids(`{ "type": "prometheus", "uid": "other" }`), ["other"])
+  })
+
+  it("looks back as far as its points are apart", () => {
+    assert.deepStrictEqual(fixedWindows(queries), [])
+    const fixed = ["increase(calls[1m])", "calls offset 5m"]
+    assert.deepStrictEqual(fixedWindows(fixed), fixed)
   })
 
   it("has no basic sign-in in Grafana", () => {

@@ -33,9 +33,9 @@
       "id": 1,
       "type": "timeseries",
       "title": "Operations per minute",
-      "description": "How often each operation ended in the minute before a point.",
+      "description": "How often each operation ended, on average in a minute since the point before.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "interval": "15s",
+      "interval": "1m",
       "gridPos": { "x": 0, "y": 0, "w": 24, "h": 9 },
       "fieldConfig": {
         "defaults": {
@@ -52,7 +52,7 @@
         {
           "refId": "A",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by (span_name) (increase(traces_span_metrics_calls_total{service_name=\"nightshift\", span_name=~\"$operation\"}[1m]))",
+          "expr": "sum by (span_name) (rate(traces_span_metrics_calls_total{service_name=\"nightshift\", span_name=~\"$operation\"}[$__rate_interval])) * 60",
           "legendFormat": "{{span_name}}",
           "range": true
         }
@@ -62,9 +62,9 @@
       "id": 2,
       "type": "timeseries",
       "title": "Failures per minute",
-      "description": "How often each operation ended with a failure in the minute before a point.",
+      "description": "How often each operation ended with a failure, on average in a minute since the point before.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "interval": "15s",
+      "interval": "1m",
       "gridPos": { "x": 0, "y": 9, "w": 24, "h": 9 },
       "fieldConfig": {
         "defaults": {
@@ -81,7 +81,7 @@
         {
           "refId": "A",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by (span_name) (increase(traces_span_metrics_calls_total{service_name=\"nightshift\", span_name=~\"$operation\", status_code=\"STATUS_CODE_ERROR\"}[1m]))",
+          "expr": "sum by (span_name) (rate(traces_span_metrics_calls_total{service_name=\"nightshift\", span_name=~\"$operation\", status_code=\"STATUS_CODE_ERROR\"}[$__rate_interval])) * 60",
           "legendFormat": "{{span_name}}",
           "range": true
         }
@@ -91,7 +91,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Duration, 95th percentile",
-      "description": "95 of 100 operations took at most this long. A diamond is one operation: click it for its trace.",
+      "description": "95 of 100 operations since the point before took at most this long. A diamond is one operation: click it for its trace.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "interval": "15s",
       "gridPos": { "x": 0, "y": 18, "w": 24, "h": 9 },
@@ -110,7 +110,7 @@
         {
           "refId": "A",
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.95, sum by (le, span_name) ((traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"} unless traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"} offset 1m) or increase(traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"}[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, span_name) ((traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"} unless traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"} offset $__rate_interval) or increase(traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"}[$__rate_interval])))",
           "legendFormat": "{{span_name}}",
           "range": true,
           "exemplar": true
