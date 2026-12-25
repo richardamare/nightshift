@@ -110,7 +110,69 @@
     {
       // Only the store speaks to the database, so an update of Drizzle or of Effect's SQL touches one folder.
       "files": ["apps/cli/src/**"],
-      "excludeFiles": ["apps/cli/src/store/**"],
+      "excludeFiles": ["apps/cli/src/store/**", "apps/cli/src/telemetry/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "effect", "message": "Import each module of effect from its own path." },
+              {
+                "name": "effect/Schema",
+                "message": "Import @/lib/Schema.ts, which holds Effect's schemas and our own."
+              },
+              { "name": "marked", "message": "Only src/lib/Markdown.ts reads Markdown with marked." }
+            ],
+            "patterns": [
+              {
+                "group": [
+                  "drizzle-orm",
+                  "drizzle-orm/**",
+                  "drizzle-kit",
+                  "drizzle-kit/**",
+                  "effect/sql",
+                  "effect/sql/**",
+                  "@effect/sql-*",
+                  "@effect/sql-*/**"
+                ],
+                "message": "Only src/store speaks to the database. Ask the store."
+              },
+              {
+                "group": ["effect/observability/**", "effect/devtools/**"],
+                "message": "Only src/telemetry sends anything out about the work of the program."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/cli/src/store/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              { "name": "effect", "message": "Import each module of effect from its own path." },
+              {
+                "name": "effect/Schema",
+                "message": "Import @/lib/Schema.ts, which holds Effect's schemas and our own."
+              },
+              { "name": "marked", "message": "Only src/lib/Markdown.ts reads Markdown with marked." }
+            ],
+            "patterns": [
+              {
+                "group": ["effect/observability/**", "effect/devtools/**"],
+                "message": "Only src/telemetry sends anything out about the work of the program."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Only telemetry sends anything out about the work of the program. It speaks to no database.
+      "files": ["apps/cli/src/telemetry/**"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -137,24 +199,6 @@
                 ],
                 "message": "Only src/store speaks to the database. Ask the store."
               }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["apps/cli/src/store/**"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              { "name": "effect", "message": "Import each module of effect from its own path." },
-              {
-                "name": "effect/Schema",
-                "message": "Import @/lib/Schema.ts, which holds Effect's schemas and our own."
-              },
-              { "name": "marked", "message": "Only src/lib/Markdown.ts reads Markdown with marked." }
             ]
           }
         ]
