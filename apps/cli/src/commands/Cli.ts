@@ -9,6 +9,7 @@ import * as Runtime from "effect/Runtime"
 import * as Package from "../../package.json"
 import * as Run from "@/commands/Run.ts"
 import * as Serve from "@/commands/Serve.ts"
+import * as FailureLog from "@/failure/FailureLog.ts"
 import * as Unforeseen from "@/failure/Unforeseen.ts"
 import type * as Sentence from "@/lib/Sentence.ts"
 import * as Telemetry from "@/telemetry/Telemetry.ts"
@@ -30,7 +31,9 @@ const say = (failure: { readonly message: Sentence.Sentence }) =>
   Console.error(failure.message).pipe(Effect.andThen(Effect.fail(new Failed())))
 
 export const run = Command.run(nightshift, { version: Package.version }).pipe(
+  Unforeseen.instead,
   // A mistake on the command line has been answered with the help of the command already, so it passes by.
   Effect.catchFilter((failure) => (CliError.isCliError(failure) ? Result.fail(failure) : Result.succeed(failure)), say),
-  Effect.catchDefect(() => say(new Unforeseen.Unforeseen()))
+  Effect.catchDefect(() => say(new Unforeseen.Unforeseen())),
+  Effect.provide(FailureLog.layer)
 )
