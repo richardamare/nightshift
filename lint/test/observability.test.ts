@@ -52,8 +52,30 @@ const reachable = (services: Services) =>
     .flatMap((service) => service.ports ?? [])
     .filter((port) => !port.startsWith("127.0.0.1:"))
 
-const basicSignIn = (services: Services) =>
-  services["grafana"]?.environment?.["GF_AUTH_BASIC_ENABLED"] === "false" ? [] : ["basic sign-in is on"]
+// What keeps others from administering Grafana and from reading it through a web page, and what keeps it from sending
+// anything out.
+const protections = {
+  GF_AUTH_ANONYMOUS_ORG_ROLE: "Editor",
+  GF_AUTH_BASIC_ENABLED: "false",
+  GF_SERVER_DOMAIN: "127.0.0.1",
+  GF_SERVER_ENFORCE_DOMAIN: "true",
+  GF_ANALYTICS_REPORTING_ENABLED: "false",
+  GF_ANALYTICS_CHECK_FOR_UPDATES: "false",
+  GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false",
+  GF_NEWS_NEWS_FEED_ENABLED: "false",
+  GF_SECURITY_DISABLE_GRAVATAR: "true",
+  GF_PLUGINS_PREINSTALL_DISABLED: "true",
+  GF_PLUGINS_PLUGIN_ADMIN_ENABLED: "false",
+  GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true",
+  GF_SNAPSHOTS_EXTERNAL_ENABLED: "false",
+  GF_UNIFIED_ALERTING_ENABLED: "false"
+}
+
+/** The names of the protections that Grafana does not have. */
+const unprotected = (services: Services) =>
+  Object.entries(protections)
+    .filter(([name, value]) => services["grafana"]?.environment?.[name] !== value)
+    .map(([name]) => name)
 
 /** The uids of data sources that a dashboard names and no data source has. */
 const unknownUids = (sources: ReadonlyArray<typeof Source.Type>) => {
@@ -108,9 +130,13 @@ describe("observability", () => {
     assert.deepStrictEqual(fixedWindows(fixed), fixed)
   })
 
-  it("has no basic sign-in in Grafana", () => {
-    assert.deepStrictEqual(basicSignIn(compose.services), [])
-    assert.deepStrictEqual(basicSignIn(changed("grafana", { environment: {} })), ["basic sign-in is on"])
+  it("keeps every protection of Grafana", () => {
+    assert.deepStrictEqual(unprotected(compose.services), [])
+    const environment = { ...protections, GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin", GF_AUTH_BASIC_ENABLED: "true" }
+    assert.deepStrictEqual(unprotected(changed("grafana", { environment })), [
+      "GF_AUTH_ANONYMOUS_ORG_ROLE",
+      "GF_AUTH_BASIC_ENABLED"
+    ])
   })
 
   it("counts and asks by no id", () => {
