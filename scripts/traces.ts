@@ -8,6 +8,11 @@ import * as BunShell from "bun"
 
 const composeFile = `${import.meta.dir}/../observability/compose.yaml`
 
+// The shell may hold the project name of other work, whose volumes a removal must not reach. Only a name of Nightshift's
+// own replaces the usual one.
+const shellProject = process.env["COMPOSE_PROJECT_NAME"] ?? ""
+const project = shellProject.startsWith("nightshift-") ? shellProject : "nightshift-traces"
+
 const actions = {
   // The containers are made anew, because Compose does not see that the content of a mounted file changed.
   start: ["up", "--detach", "--wait", "--force-recreate"],
@@ -32,7 +37,9 @@ if (!(await succeeds(BunShell.$`docker compose version`))) fail("Docker Compose 
 if (!(await succeeds(BunShell.$`docker info`))) fail("Docker does not run. Start it and try again.")
 
 if (name === "start") console.log("Starting Jaeger, Prometheus and Grafana. The first start downloads their images.")
-const result = await BunShell.$`docker compose --file ${composeFile} ${args}`.quiet().nothrow()
+const result = await BunShell.$`docker compose --project-name ${project} --file ${composeFile} ${args}`
+  .quiet()
+  .nothrow()
 if (result.exitCode !== 0) {
   const output = result.stderr.toString()
   // What Docker says of a port it cannot have, from another container or from another program.
