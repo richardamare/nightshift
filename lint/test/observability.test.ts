@@ -56,6 +56,7 @@ const reachable = (services: Services) =>
 // anything out.
 const protections = {
   GF_AUTH_ANONYMOUS_ORG_ROLE: "Editor",
+  GF_AUTH_DISABLE_LOGIN_FORM: "true",
   GF_AUTH_BASIC_ENABLED: "false",
   GF_SERVER_DOMAIN: "127.0.0.1",
   GF_SERVER_ENFORCE_DOMAIN: "true",
