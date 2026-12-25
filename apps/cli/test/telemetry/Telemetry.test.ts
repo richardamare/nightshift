@@ -20,7 +20,7 @@ describe("the layer of what is sent", () => {
         yield* tracerWith({ NIGHTSHIFT_TRACES_PORT: "", NIGHTSHIFT_DEVTOOLS_PORT: "" }),
         Tracer.nativeTracer
       )
-      assert.notStrictEqual(yield* tracerWith({ NIGHTSHIFT_TRACES_PORT: "4318" }), Tracer.nativeTracer)
+      assert.notStrictEqual(yield* tracerWith({ NIGHTSHIFT_TRACES_PORT: "1024" }), Tracer.nativeTracer)
     })
   )
 

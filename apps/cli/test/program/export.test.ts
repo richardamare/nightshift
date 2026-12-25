@@ -147,9 +147,11 @@ layer(BunServices.layer)("what the program sends", (it) => {
 
         yield* DatabaseFile.query(database, stopOfTheStore)
         yield* Nightshift.run(env, ["run", "message", "1", marker])
-        yield* server.stop("SIGINT")
+        yield* server.stop("SIGTERM")
 
         const { spans } = Receiver.read(collector.bodies())
+        // The server sends what it holds when it is stopped, so the span of its last request is there.
+        assert.isTrue(spans.some((span) => span.name === "Server.addMessage"))
         const sent = [...collector.requests(), ...devtools.requests()]
         // The search finds what is there: a statement and the types of the failures, in both of what is received.
         for (const received of [collector.requests(), devtools.requests()]) {
@@ -170,6 +172,21 @@ layer(BunServices.layer)("what the program sends", (it) => {
         for (const entry of entries) assert.isTrue(traces.has(/  trace ([0-9a-f]{32})\n/.exec(entry)?.[1] ?? ""))
         assert.include(ofTheCheck[0] ?? "", marker)
         assert.strictEqual((yield* fileSystem.stat(log)).mode & 0o777, 0o600)
+      }),
+    Nightshift.manyPrograms
+  )
+
+  it.effect(
+    "has settings whose wrong value is said by a command and not by its help",
+    () =>
+      Effect.gen(function* () {
+        const { env } = yield* Nightshift.settings
+        for (const setting of ["NIGHTSHIFT_TRACES_PORT", "NIGHTSHIFT_DEVTOOLS_PORT"]) {
+          const wrong = { ...env, [setting]: "http://example.com:4318" }
+          yield* Nightshift.fails(wrong, ["run", "list"], `${setting} must be a whole number from 1024 to 65535.`)
+          const help = yield* Nightshift.run(wrong, ["run", "list", "--help"])
+          assert.deepStrictEqual([help.exitCode, help.stderr], [0, ""])
+        }
       }),
     Nightshift.manyPrograms
   )
