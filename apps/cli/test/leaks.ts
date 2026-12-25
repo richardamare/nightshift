@@ -7,6 +7,9 @@ import * as Os from "node:os"
 /** A word that is in every text and in the path of every file that is given to the program. */
 export const marker = "zanzibar"
 
+// A name is looked for as a word: a user can be called `node`, which `nodejs` holds.
+const asWord = (name: string) => new RegExp(`(?<![a-z0-9])${RegExp.escape(name)}(?![a-z0-9])`, "i")
+
 /** The marker, and every path and name of this computer and of this run of the tests. */
 export const secrets = Effect.gen(function* () {
   const path = yield* Path.Path
@@ -17,18 +20,18 @@ export const secrets = Effect.gen(function* () {
     temporary.replace(/\/$/, ""),
     repository.replace(/\/$/, ""),
     Os.homedir(),
-    Os.hostname(),
-    Os.hostname().split(".")[0] ?? "",
-    Os.userInfo().username
+    ...[Os.hostname(), Os.hostname().split(".")[0] ?? "", Os.userInfo().username]
+      .filter((name) => name !== "")
+      .map(asWord)
   ]
 })
 
-/** Each word that a text of those received holds, whatever its case, with a part of the text around it. */
-export const containing = (received: ReadonlyArray<string>, words: ReadonlyArray<string>) =>
-  words.flatMap((word) =>
+/** Each secret that a text of those received holds, whatever its case, with a part of the text around it. */
+export const containing = (received: ReadonlyArray<string>, looked: ReadonlyArray<string | RegExp>) =>
+  looked.flatMap((secret) =>
     received.flatMap((text) => {
-      const at = text.toLowerCase().indexOf(word.toLowerCase())
-      return at === -1 ? [] : [[word, text.slice(Math.max(0, at - 100), at + 100)]]
+      const at = text.search(typeof secret === "string" ? new RegExp(RegExp.escape(secret), "i") : secret)
+      return at === -1 ? [] : [[String(secret), text.slice(Math.max(0, at - 100), at + 100)]]
     })
   )
 
