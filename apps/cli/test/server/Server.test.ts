@@ -21,7 +21,7 @@ layer(BunServices.layer)("a handler with a defect", (it) => {
         logged.push([entry.message, entry.cause.reasons])
       })
       const statuses = yield* Effect.gen(function* () {
-        const port = yield* Serving.serving(Serving.broken(marker))
+        const port = yield* Serving.serving(Serving.broken(new Error(marker)))
         return yield* Effect.forEach(
           [
             { path: "/runs" },

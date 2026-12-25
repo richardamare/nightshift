@@ -112,7 +112,7 @@ layer(BunServices.layer)("the traces of the commands", (it) => {
           )
         }
 
-        const broken = yield* Serving.serving(Serving.broken(marker))
+        const broken = yield* Serving.serving(Serving.broken(new Error(marker)))
         yield* nightshift(broken, home, ["run", "create", file])
         yield* nightshift(broken, home, ["run", "message", "1", marker])
         yield* nightshift(broken, home, ["run", "show", "1"])
