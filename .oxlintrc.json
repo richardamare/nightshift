@@ -138,7 +138,7 @@
                 "message": "Only src/store speaks to the database. Ask the store."
               },
               {
-                "group": ["effect/observability/**", "effect/devtools/**"],
+                "group": ["effect/observability", "effect/observability/**", "effect/devtools", "effect/devtools/**"],
                 "message": "Only src/telemetry sends anything out about the work of the program."
               }
             ]
@@ -162,7 +162,7 @@
             ],
             "patterns": [
               {
-                "group": ["effect/observability/**", "effect/devtools/**"],
+                "group": ["effect/observability", "effect/observability/**", "effect/devtools", "effect/devtools/**"],
                 "message": "Only src/telemetry sends anything out about the work of the program."
               }
             ]
