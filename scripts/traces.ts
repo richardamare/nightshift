@@ -11,7 +11,8 @@ const composeFile = `${import.meta.dir}/../observability/compose.yaml`
 // The shell may hold the project name of other work, whose volumes a removal must not reach. Only a name of Nightshift's
 // own replaces the usual one.
 const shellProject = process.env["COMPOSE_PROJECT_NAME"] ?? ""
-const project = shellProject.startsWith("nightshift-") ? shellProject : "nightshift-traces"
+const taken = shellProject.startsWith("nightshift-")
+const project = taken ? shellProject : "nightshift-traces"
 
 const actions = {
   // The containers are made anew, because Compose does not see that the content of a mounted file changed.
@@ -36,6 +37,9 @@ if (Bun.which("docker") === null) fail("Docker is not installed.")
 if (!(await succeeds(BunShell.$`docker compose version`))) fail("Docker Compose is not installed.")
 if (!(await succeeds(BunShell.$`docker info`))) fail("Docker does not run. Start it and try again.")
 
+if (shellProject !== "" && !taken) {
+  console.log(`COMPOSE_PROJECT_NAME does not start with nightshift-, so this is about the usual project, ${project}.`)
+}
 if (name === "start") console.log("Starting Jaeger, Prometheus and Grafana. The first start downloads their images.")
 const result = await BunShell.$`docker compose --project-name ${project} --file ${composeFile} ${args}`
   .quiet()
@@ -43,8 +47,8 @@ const result = await BunShell.$`docker compose --project-name ${project} --file 
 if (result.exitCode !== 0) {
   const output = result.stderr.toString()
   // What Docker says of a port it cannot have, from another container or from another program.
-  const taken = /127\.0\.0\.1:(\d+)[^\n]*(?:already allocated|address already in use)/.exec(output)
-  fail(taken === null ? output : `Another program has port ${taken[1]} of this computer. Stop it and try again.`)
+  const port = /127\.0\.0\.1:(\d+)[^\n]*(?:already allocated|address already in use)/.exec(output)
+  fail(port === null ? output : `Another program has port ${port[1]} of this computer. Stop it and try again.`)
 }
 
 if (name === "start") {
