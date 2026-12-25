@@ -16,8 +16,10 @@ services:
       - traces:/tmp
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:16686"]
-      interval: 1s
-      retries: 60
+      # Each second until it is ready, so that a start waits no longer than it has to.
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
 
   # No port of this computer: Grafana reaches it inside.
   prometheus:
@@ -32,8 +34,9 @@ services:
       - metrics:/prometheus
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
-      interval: 1s
-      retries: 60
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
 
   grafana:
     image: grafana/grafana:13.4.1@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
@@ -71,8 +74,9 @@ services:
       - ./grafana/nightshift.json:/etc/grafana/dashboards/nightshift.json:ro
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/api/health"]
-      interval: 1s
-      retries: 60
+      start_period: 60s
+      start_interval: 1s
+      interval: 30s
 
 volumes:
   traces: {}
