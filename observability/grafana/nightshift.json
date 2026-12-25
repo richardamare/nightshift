@@ -1,0 +1,121 @@
+{
+  "uid": "nightshift",
+  "title": "Nightshift",
+  "schemaVersion": 42,
+  "time": { "from": "now-15m", "to": "now" },
+  "refresh": "",
+  "templating": {
+    "list": [
+      {
+        "name": "operation",
+        "label": "Operation",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "prometheus" },
+        "query": {
+          "query": "label_values(traces_span_metrics_calls_total{service_name=\"nightshift\"}, span_name)",
+          "refId": "operation"
+        },
+        "current": { "text": "Commands", "value": "Cli[.].*" },
+        "staticOptions": [
+          { "text": "Commands", "value": "Cli[.].*" },
+          { "text": "Everything", "value": ".*" }
+        ],
+        "staticOptionsOrder": "before",
+        "multi": false,
+        "includeAll": false,
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Operations per minute",
+      "description": "How often each operation ended, on average in a minute since the point before.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "interval": "1m",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 9 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No operation in this time. Commands and the server send their traces with NIGHTSHIFT_TRACES_PORT=4318.",
+          "color": { "mode": "palette-classic-by-name" },
+          "custom": { "lineWidth": 2, "showPoints": "always", "pointSize": 8 }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (span_name) (rate(traces_span_metrics_calls_total{service_name=\"nightshift\", span_name=~\"$operation\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{span_name}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Failures per minute",
+      "description": "How often each operation ended with a failure, on average in a minute since the point before.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "interval": "1m",
+      "gridPos": { "x": 0, "y": 9, "w": 24, "h": 9 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "noValue": "No failure of the chosen operations in this time.",
+          "color": { "mode": "palette-classic-by-name" },
+          "custom": { "lineWidth": 2, "showPoints": "always", "pointSize": 8 }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum by (span_name) (rate(traces_span_metrics_calls_total{service_name=\"nightshift\", span_name=~\"$operation\", status_code=\"STATUS_CODE_ERROR\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{span_name}}",
+          "range": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Duration, 95th percentile",
+      "description": "95 of 100 operations since the point before took at most this long. A diamond is one operation: click it for its trace.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "interval": "15s",
+      "gridPos": { "x": 0, "y": 18, "w": 24, "h": 9 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "noValue": "No operation in this time, so there is no duration.",
+          "color": { "mode": "palette-classic-by-name" },
+          "custom": { "lineWidth": 2, "showPoints": "always", "pointSize": 8 }
+        },
+        "overrides": []
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "histogram_quantile(0.95, sum by (le, span_name) ((traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"} unless traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"} offset $__rate_interval) or increase(traces_span_metrics_duration_milliseconds_bucket{service_name=\"nightshift\", span_name=~\"$operation\"}[$__rate_interval])))",
+          "legendFormat": "{{span_name}}",
+          "range": true,
+          "exemplar": true
+        }
+      ]
+    }
+  ]
+}

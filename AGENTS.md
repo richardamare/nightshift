@@ -1,6 +1,6 @@
 # Nightshift
 
-Nightshift is a server that runs long AI coding work. The repository holds the design, the checks and the `nightshift` program in `apps/cli`, a server that keeps briefs and messages with the commands that use it. The rest of the design is not built. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
+Nightshift is a server that runs long AI coding work. The repository holds the design, the checks and the `nightshift` program in `apps/cli`, a server that keeps briefs and messages with the commands that use it, and in `observability` the containers that show its traces. The rest of the design is not built. Read [Product](docs/PRODUCT.md), [Design](docs/DESIGN.md) and [Security](docs/SECURITY.md) before you change anything, and keep them true in the same change.
 
 ## Changing code
 
@@ -19,34 +19,40 @@ In `apps/cli`:
 
 - Only `main.ts` stands directly in `src`. Each folder has one job:
 
-  | Folder     | Holds                                                            |
-  | ---------- | ---------------------------------------------------------------- |
-  | `lib`      | helpers that know no Nightshift                                  |
-  | `domain`   | the brief, the message, the run and its events, with their rules |
-  | `store`    | the database file, its table, and what saves and reads runs      |
-  | `api`      | the endpoints and their statuses, shared by server and client    |
-  | `server`   | the HTTP server, its guard and a function for each endpoint      |
-  | `client`   | the typed client, and what can go wrong on the way to the server |
-  | `commands` | `serve` and `run`, and reading what a command is given           |
-  | `settings` | the port and the data folder                                     |
-  | `failure`  | the failure that nobody foresaw                                  |
+  | Folder      | Holds                                                            |
+  | ----------- | ---------------------------------------------------------------- |
+  | `lib`       | helpers that know no Nightshift                                  |
+  | `domain`    | the brief, the message, the run and its events, with their rules |
+  | `store`     | the database file, its table, and what saves and reads runs      |
+  | `api`       | the endpoints and their statuses, shared by server and client    |
+  | `server`    | the HTTP server, its guard and a function for each endpoint      |
+  | `client`    | the typed client, and what can go wrong on the way to the server |
+  | `commands`  | `serve` and `run`, and reading what a command is given           |
+  | `settings`  | what the environment sets, and the data folder                   |
+  | `failure`   | the failure that nobody foresaw, and the file its cause goes to  |
+  | `telemetry` | what leaves the program about its work                           |
 
 - A change of `src/store/EventsTable.ts` gets its migration from `bun run migrations:new` in `apps/cli`. A merged migration is never edited.
 - A name does not repeat its module, and the type a file is about has the file's name: `Run.Run`, `Run.Id`, not `Run.RunId`.
 - A structure of the domain is a `Schema.TaggedStruct`, made with its `.make`: `Run.Created.make({ runId, at, brief, goal })`.
-- An error that a person can meet says its sentence in its class, as `override get message(): Sentence.Sentence`, and only an error with such a message is printed: `Run.NotFound` says `There is no run 7.` An exporter of traces sends the message, so it holds no path and no text of a brief or message.
+- An error that a person can meet says its sentence in its class, as `override get message(): Sentence.Sentence`, and only an error with such a message is printed: `Run.NotFound` says `There is no run 7.` The message names no path and no text of a brief or message, because it is printed and can be logged. It is not sent: of a failure, only its tag or name leaves the program, so those are fixed words.
+- What leaves the program about its work is what `telemetry/Cut.ts` lets through. Names of spans and log messages are fixed words of the code, a value goes into an annotation, and an annotation that is sent has its key in that file's list and holds no path and no text of a brief or message.
 
 Bun runs everything: `bun install`, `bun run <script>` and `bun run <tool>`. Tests run with `bun run test`, which is Vitest on Bun; `bun test` cannot load `@effect/vitest`. `bun x` starts Node for most tools, so do not use it. Write scripts and hooks in TypeScript, never in shell or Python, so that oxfmt, oxlint and `tsc` check them too.
 
 ## Checks
 
-`bun run check` runs the format check, the lint, the unused code check, the type check and the tests, as CI does. What code may not do is a rule of that check: `.oxlintrc.json` lists the rules and what each folder may import, `lint/` holds our own rules and the check of disable comments, and `lint/fixtures` has refused and accepted examples. A disable comment names its rule and gives a reason:
+`bun run check` runs the format check, the lint, the unused code check, the type check and the tests, as CI does. It needs no containers. What code may not do is a rule of that check: `.oxlintrc.json` lists the rules and what each folder may import, `lint/` holds our own rules and the check of disable comments, and `lint/fixtures` has refused and accepted examples. A disable comment names its rule and gives a reason:
 
 ```ts
 // oxlint-disable-next-line <rule> -- <reason>
 ```
 
 `@ts-nocheck` and `@effect-diagnostics` comments are refused.
+
+## Traces on this computer
+
+`bun run traces:start` starts Jaeger, Prometheus and Grafana from `observability/` with `scripts/traces.ts`, `bun run traces:stop` stops them and keeps their data, and `bun run traces:remove` deletes it. The containers and the data belong to the project `nightshift-traces`, so every clone shares them. To try a change without touching that data, set `COMPOSE_PROJECT_NAME` to a name that starts with `nightshift-`. [Design](docs/DESIGN.md#traces) says what leaves the program.
 
 ## Language
 

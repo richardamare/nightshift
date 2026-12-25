@@ -8,7 +8,8 @@ const exitOf = (span: Tracer.NativeSpan): Exit.Exit<unknown, unknown> =>
   "exit" in span.status ? span.status.exit : Exit.void
 
 /**
- * What an exporter takes from a span: its name, attributes and events, and of a failure the name, message and stack.
+ * What an exporter would take from a span that is not cut: its name, attributes and events, and of a failure the name,
+ * message and stack.
  * The fields of an error stay behind, and so does the value of an effect that succeeded.
  */
 export const exported = (span: Tracer.NativeSpan) => {

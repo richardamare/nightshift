@@ -2,8 +2,12 @@ import * as BunServices from "@effect/platform-bun/BunServices"
 import { assert, layer } from "@effect/vitest"
 import * as Drizzle from "drizzle-orm"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 import * as FileSystem from "effect/FileSystem"
+import * as Option from "effect/Option"
 import * as Path from "effect/Path"
+import * as Unforeseen from "@/failure/Unforeseen.ts"
+import * as DataFolder from "@/settings/DataFolder.ts"
 import * as Database from "@/store/Database.ts"
 import * as Store from "@/store/Store.ts"
 import * as Recording from "../recording.ts"
@@ -34,7 +38,7 @@ layer(BunServices.layer)("the database file", (it) => {
 
       const { error, named, strings } = yield* failingAt(folder, Database.fileIn(folder))
 
-      assert.deepStrictEqual(error, new Database.FolderNotMade())
+      assert.deepStrictEqual(error, new DataFolder.NotMade())
       assert.strictEqual(
         error.message,
         "The data folder cannot be made, so check NIGHTSHIFT_HOME and the permissions above it."
@@ -42,6 +46,48 @@ layer(BunServices.layer)("the database file", (it) => {
       assert.isTrue(strings.includes("Database.fileIn"))
       assert.isTrue(strings.includes("DataFolderNotMade"))
       assert.deepStrictEqual(named, [])
+    })
+  )
+
+  it.effect("is opened under one span, which holds every statement of the setup and the migrations", () =>
+    Effect.gen(function* () {
+      const file = yield* DatabaseFile.newFile
+      const { spans, tracer } = Recording.recording()
+
+      yield* open(file).pipe(Effect.withTracer(tracer))
+
+      assert.deepStrictEqual(
+        spans.filter((span) => Option.isNone(span.parent)).map((span) => span.name),
+        ["Database.open"]
+      )
+      assert.isTrue(spans.some((span) => span.name === "sqlite"))
+    })
+  )
+
+  it.effect("gives the cause of a failure nobody foresaw to the recorder inside its span", () =>
+    Effect.gen(function* () {
+      const file = yield* DatabaseFile.newFile
+      const path = yield* Path.Path
+      const { spans, tracer } = Recording.recording()
+      const recorded: Array<string> = []
+
+      const exit = yield* open(file).pipe(
+        Effect.provideService(Path.Path, { ...path, fromFileUrl: () => Effect.die(new Error("a path")) }),
+        Effect.provideService(Unforeseen.Recorder, () =>
+          Effect.map(Effect.orDie(Effect.currentSpan), (span) => void recorded.push(span.name))
+        ),
+        Effect.withTracer(tracer),
+        Effect.exit
+      )
+
+      assert.isTrue(Exit.hasDies(exit))
+      assert.deepStrictEqual(recorded, ["Database.open"])
+      const strings = Recording.stringsIn(spans.map(Recording.exported))
+      assert.isTrue(strings.includes("Unforeseen"))
+      assert.deepStrictEqual(
+        strings.filter((found) => found.includes("a path")),
+        []
+      )
     })
   )
 

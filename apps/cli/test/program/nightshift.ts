@@ -66,10 +66,24 @@ export const manyPrograms = 30_000
 /** How a command ends that does what it was asked and says this. */
 export const printed = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" })
 
+/**
+ * The environment a program of a test is given. It passes on no port of traces or of DevTools and no data folder of the
+ * shell that runs the tests, so a program writes into the folder that the test names, or into a `HOME` that goes with
+ * the test.
+ */
+export const environment = (env: Record<string, string | undefined>) =>
+  Effect.map(newFolder, (user) => ({
+    HOME: user,
+    NIGHTSHIFT_HOME: undefined,
+    NIGHTSHIFT_TRACES_PORT: undefined,
+    NIGHTSHIFT_DEVTOOLS_PORT: undefined,
+    ...env
+  }))
+
 /** Runs the program in a folder of its own, with these bytes as its standard input. */
 export const run = (env: Record<string, string | undefined>, args: ReadonlyArray<string>, input?: Uint8Array) =>
   Effect.gen(function* () {
-    return yield* Repository.run(yield* newFolder, [yield* main, ...args], env, input)
+    return yield* Repository.run(yield* newFolder, [yield* main, ...args], yield* environment(env), input)
   })
 
 /**
@@ -83,7 +97,8 @@ export const inShell = (
   input?: Uint8Array
 ) =>
   Effect.gen(function* () {
-    return yield* Repository.run(yield* newFolder, ["bash", "-c", line, "bash", yield* main, ...args], env, input)
+    const command = ["bash", "-c", line, "bash", yield* main, ...args]
+    return yield* Repository.run(yield* newFolder, command, yield* environment(env), input)
   })
 
 /**
@@ -150,7 +165,7 @@ export const start = (options: {
     const [program = yield* main, ...args] = options.command ?? []
     const child = yield* ChildProcess.make(program, options.command === undefined ? ["serve"] : args, {
       ...(options.folder === undefined ? {} : { cwd: options.folder }),
-      env: options.env,
+      env: yield* environment(options.env),
       extendEnv: true,
       forceKillAfter: "3 seconds"
     })

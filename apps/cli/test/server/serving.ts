@@ -14,8 +14,8 @@ export const serving = <E, R>(store: Layer.Layer<Store.Store, E, R>) =>
     return port
   })
 
-/** A store with a defect in every operation, which the real one has no way to have on purpose. */
-export const broken = (message: string) => {
-  const dies = Effect.die(new Error(message))
+/** A store that dies with this defect in every operation, which the real one has no way to have on purpose. */
+export const broken = (defect: unknown) => {
+  const dies = Effect.die(defect)
   return Layer.succeed(Store.Store, { create: () => dies, addMessage: () => dies, show: () => dies, list: dies })
 }

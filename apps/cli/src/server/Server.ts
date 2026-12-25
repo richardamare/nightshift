@@ -3,6 +3,7 @@ import * as HttpRouter from "effect/http/HttpRouter"
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as Layer from "effect/Layer"
 import * as Api from "@/api/Api.ts"
+import * as Defects from "@/server/Defects.ts"
 import * as Handlers from "@/server/Handlers.ts"
 import * as Listener from "@/server/Listener.ts"
 import * as LocalOnly from "@/server/LocalOnly.ts"
@@ -12,7 +13,11 @@ import * as Store from "@/store/Store.ts"
 /** What a server on this port answers with over HTTP, on a store and a listener that are given to it. */
 export const app = (port: number) =>
   HttpRouter.serve(
-    Layer.merge(HttpApiBuilder.layer(Api.Api).pipe(Layer.provide(Handlers.layer)), LocalOnly.layer(port)),
+    Layer.mergeAll(
+      HttpApiBuilder.layer(Api.Api).pipe(Layer.provide(Handlers.layer)),
+      LocalOnly.layer(port),
+      Defects.layer
+    ),
     { disableLogger: true, disableListenLog: true }
   )
 

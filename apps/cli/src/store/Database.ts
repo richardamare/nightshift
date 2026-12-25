@@ -7,23 +7,15 @@ import * as Migrator from "drizzle-orm/effect-sqlite-bun/migrator"
 import * as Cause from "effect/Cause"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as FileSystem from "effect/FileSystem"
 import * as Layer from "effect/Layer"
 import * as Match from "effect/Match"
 import * as Path from "effect/Path"
 import * as Predicate from "effect/Predicate"
 import * as SqlError from "effect/sql/SqlError"
+import * as Unforeseen from "@/failure/Unforeseen.ts"
 import * as Schema from "@/lib/Schema.ts"
 import type * as Sentence from "@/lib/Sentence.ts"
-
-export class FolderNotMade extends Schema.TaggedError<FolderNotMade, { readonly brand: unique symbol }>()(
-  "DataFolderNotMade",
-  {}
-) {
-  override get message(): Sentence.Sentence {
-    return "The data folder cannot be made, so check NIGHTSHIFT_HOME and the permissions above it."
-  }
-}
+import * as DataFolder from "@/settings/DataFolder.ts"
 
 /** The database file, which stands in the data folder. */
 const fileName = "nightshift.db"
@@ -66,17 +58,10 @@ const reasonOf = (error: AnyError): string =>
 export const attempt = <A, R>(work: Effect.Effect<A, AnyError, R>): Effect.Effect<A, Failed, R> =>
   Effect.mapError(work, (error) => new Failed({ reason: reasonOf(error) }))
 
-/**
- * Makes the data folder when it is missing, readable by its owner only, and gives the path of the database file in it.
- * A folder that is there already keeps its permissions.
- */
+/** Makes the data folder when it is missing and gives the path of the database file in it. */
 export const fileIn = Effect.fn("Database.fileIn")(function* (folder: string) {
-  const fileSystem = yield* FileSystem.FileSystem
   const path = yield* Path.Path
-  // The platform's error names the folder in its message, so it must not be the error that ends the span.
-  yield* fileSystem
-    .makeDirectory(folder, { recursive: true, mode: 0o700 })
-    .pipe(Effect.mapError(() => new FolderNotMade()))
+  yield* DataFolder.make(folder)
   return path.join(folder, fileName)
 })
 
@@ -98,10 +83,15 @@ const open = Effect.gen(function* () {
 /** The open database, as Drizzle reads and writes it. */
 export class Database extends Context.Service<Database, Effect.Success<typeof open>>()("nightshift/Database") {}
 
-/** The database in this file, which is created when it is missing. */
+/**
+ * The database in this file, which is created when it is missing. Opening it is one span, which the statements that set
+ * it up and migrate it are under.
+ */
 export const layer = (file: string) =>
   Layer.effectContext(
     Layer.build(Layer.effect(Database, open).pipe(Layer.provide(SqliteClient.layer({ filename: file })))).pipe(
-      Effect.mapError((error) => new NotOpened({ reason: reasonOf(error) }))
+      Effect.mapError((error) => new NotOpened({ reason: reasonOf(error) })),
+      Unforeseen.instead,
+      Effect.withSpan("Database.open")
     )
   )

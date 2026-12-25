@@ -15,7 +15,10 @@
     "unused": "knip --treat-config-hints-as-errors",
     "typecheck": "effect-tsgo tsc && effect-tsgo tsc -p apps/cli",
     "test": "bun --bun vitest run",
-    "setup:github": "bun scripts/setup-github.ts"
+    "setup:github": "bun scripts/setup-github.ts",
+    "traces:start": "bun scripts/traces.ts start",
+    "traces:stop": "bun scripts/traces.ts stop",
+    "traces:remove": "bun scripts/traces.ts remove"
   },
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
